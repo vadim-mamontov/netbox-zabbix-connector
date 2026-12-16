@@ -1,0 +1,1975 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 84ee6cd9c3cb47cfba43c9255ea145fa
+      name: Templates/Cisco SNMP Inventory
+    - uuid: ec33fc35db534ae5bd4f2f279685fd37
+      name: Templates/Standard SNMP Inventory
+  templates:
+    - uuid: 391c128662f54f5bb715ad3de2d35c09
+      template: Cisco Interface Inventory by SNMP
+      name: Cisco Interface Inventory by SNMP
+      description: Read-only interface IPv4/MAC, IPv4 ARP and Q-BRIDGE FDB collector. Link alongside a Cisco monitoring template. No NetBox writes.
+      groups:
+        - name: Templates/Cisco SNMP Inventory
+      items:
+        - uuid: 9e9b58d4518c475eaff070d91a7be0ee
+          name: 'Cisco inventory: interface IPv4 and MAC (JSON) (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.2.2.1.4,1.3.6.1.2.1.2.2.1.5,1.3.6.1.2.1.2.2.1.7,1.3.6.1.2.1.31.1.1.1.15,1.3.6.1.2.1.31.1.1.1.18,1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.6,1.3.6.1.2.1.4.20.1.2,1.3.6.1.2.1.4.20.1.3,1.3.6.1.2.1.4.34.1.3,1.3.6.1.2.1.4.34.1.5]
+          key: cisco.inventory.ipv4.walk
+          delay: '{$CISCO.INV.INTERVAL}'
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: Master walk; raw output is not stored.
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: 5bcd848164e44afc9e070af4f25b2465
+          name: 'Cisco inventory: interface IPv4 and MAC (JSON)'
+          type: DEPENDENT
+          key: cisco.inventory.ipv4.json
+          history: '{$CISCO.INV.HISTORY}'
+          value_type: TEXT
+          trends: '0'
+          description: Configured IPv4 addresses, CIDR if known, and IF-MIB interface MACs. Unknown fields are null.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var legacy = column('4.20.1.2'), masks = column('4.20.1.3');
+                  var modern = column('4.34.1.3'), pointers = column('4.34.1.5');
+                  var byKey={}, invalid=0;
+                  function add(ip, ix, plen, source) {
+                      if (!ip || !ix || ip==='0.0.0.0') {invalid++; return;}
+                      var key=ix+'|'+ip, prev=byKey[key];
+                      if (prev && (source==='ipAddrTable' || (prev.prefix_length!==null && plen===null))) return;
+                      byKey[key]={ipv4:ip, prefix_length:plen, cidr:plen===null?null:ip+'/'+plen, if_index:ix,
+                          interface:ifInfo(ix), interface_mac:mac(column(ifMac)[ix]), if_type:num(column('2.2.1.3')[ix]),
+                          description:txt(column('31.1.1.1.18')[ix])||txt(column(ifDescr)[ix]),mtu:num(column('2.2.1.4')[ix]),
+                          speed_mbps:num(column('31.1.1.1.15')[ix]),speed_bps:num(column('2.2.1.5')[ix]),admin_status:num(column('2.2.1.7')[ix]),source:source};
+                  }
+                  sortKeys(legacy).forEach(function(k){add(ipv4(k.split('.')),num(legacy[k]),maskPrefix(masks[k]),'ipAddrTable');});
+                  sortKeys(modern).forEach(function(k){
+                      var a=k.split('.');
+                      if (a[0]!=='1') return;
+                      var ix=num(modern[k]);
+                      add(ipv4Index(a),ix,pointerPrefix(pointers[k],ix),'ipAddressTable');
+                  });
+                  var rows=sortKeys(byKey).map(function(k){return byKey[k];});
+                  return result({table:'interface_ipv4',scope:'configured_addresses_in_polled_context',
+                      coverage:rows.length?'observed_rows':'no_ipv4_rows_or_tables_not_visible', skipped_invalid_ipv4_rows:invalid},rows);
+          master_item:
+            key: cisco.inventory.ipv4.walk
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: e1790a466adc4131a1bea6955ce7ba76
+          name: 'Cisco inventory: IPv4 ARP table (JSON) (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.4.22.1.2,1.3.6.1.2.1.4.22.1.4,1.3.6.1.2.1.4.35.1.4,1.3.6.1.2.1.4.35.1.6,1.3.6.1.2.1.4.35.1.7]
+          key: cisco.inventory.arp.walk
+          delay: '{$CISCO.INV.INTERVAL}'
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: Master walk; raw output is not stored.
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: c7456d91e0a744e1ad0f3ca55d4bdf66
+          name: 'Cisco inventory: IPv4 ARP table (JSON)'
+          type: DEPENDENT
+          key: cisco.inventory.arp.json
+          history: '{$CISCO.INV.HISTORY}'
+          value_type: TEXT
+          trends: '0'
+          description: IPv4 neighbors, visible in the configured SNMP context. ARP neighbors are not interface assignments.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var old=column('4.22.1.2'), oldTypes=column('4.22.1.4');
+                  var modern=column('4.35.1.4'), types=column('4.35.1.6'), states=column('4.35.1.7');
+                  var byKey={}, invalid=0;
+                  function add(ix, ip, link, type, state, source) {
+                      if (!ix || !ip || ip==='0.0.0.0') {invalid++; return;}
+                      var key=ix+'|'+ip, prev=byKey[key];
+                      if (prev && prev.mac && !link) return;
+                      byKey[key]={ipv4:ip,mac:link,if_index:ix,interface:ifInfo(ix),neighbor_type:type,neighbor_state:state,source:source};
+                  }
+                  sortKeys(old).forEach(function(k){
+                      var a=k.split('.');
+                      add(dec(a[0]),ipv4(a.slice(1)),mac(old[k]),num(oldTypes[k]),null,'ipNetToMediaTable');
+                  });
+                  sortKeys(modern).forEach(function(k){
+                      var a=k.split('.');
+                      if(a[1]!=='1') return;
+                      add(dec(a[0]),ipv4Index(a.slice(1)),mac(modern[k]),num(types[k]),num(states[k]),'ipNetToPhysicalTable');
+                  });
+                  var rows=sortKeys(byKey).map(function(k){return byKey[k];});
+                  return result({table:'arp_ipv4',scope:'neighbors_in_polled_context',
+                      coverage:rows.length?'observed_rows':'no_ipv4_rows_or_tables_not_visible',skipped_invalid_ipv4_rows:invalid},rows);
+          master_item:
+            key: cisco.inventory.arp.walk
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: a902b6a8952b4363b50aae4e18c6c1c6
+          name: 'Cisco inventory: Q-BRIDGE MAC table (JSON) (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.17.1.4.1.2,1.3.6.1.2.1.17.7.1.2.2.1.2,1.3.6.1.2.1.17.7.1.2.2.1.3,1.3.6.1.2.1.17.7.1.4.2.1.3]
+          key: cisco.inventory.fdb.qbridge.walk
+          delay: '{$CISCO.INV.FDB.INTERVAL}'
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: Master walk; raw output is not stored.
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: 11dba71bc0584354b14e3fc80c00a823
+          name: 'Cisco inventory: Q-BRIDGE MAC table (JSON)'
+          type: DEPENDENT
+          key: cisco.inventory.fdb.qbridge.json
+          history: '{$CISCO.INV.HISTORY}'
+          value_type: TEXT
+          trends: '0'
+          description: VLAN-aware FDB results when Q-BRIDGE-MIB is available. FDB IDs are not VLAN IDs; null mappings remain unknown.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var qbridge = true;
+                  var ports = column(qbridge?'17.7.1.2.2.1.2':'17.4.3.1.2');
+                  var states = column(qbridge?'17.7.1.2.2.1.3':'17.4.3.1.3');
+                  var bridgeMap=column('17.1.4.1.2'), vlanMap={}, invalid=0;
+                  var contextVlan=qbridge?null:null;
+                  if (contextVlan!==null && (contextVlan<1 || contextVlan>4094))
+                      throw 'Set the Cisco VLAN ID macro to 1–4094 and configure the matching SNMP context on this Zabbix host.';
+                  if (qbridge) {
+                      var vlans=column('17.7.1.4.2.1.3');
+                      sortKeys(vlans).forEach(function(k) {
+                          var a=k.split('.'), vid=dec(a[1]), fid=num(vlans[k]);
+                          if (a.length!==2 || vid===null || vid<1 || vid>4094 || fid===null) return;
+                          if (!own(vlanMap,fid)) vlanMap[fid]=[];
+                          if (vlanMap[fid].indexOf(vid)<0) vlanMap[fid].push(vid);
+                      });
+                  }
+                  var rows=[];
+                  sortKeys(ports).forEach(function(k) {
+                      var a=k.split('.'), fid=qbridge?dec(a[0]):null, link=macIndex(qbridge?a.slice(1):a);
+                      var port=num(ports[k]), status=num(states[k]);
+                      if (!link || port===null || (qbridge && fid===null)) {invalid++;return;}
+                      if (status===2) return; // MIB status invalid(2) is not a live FDB entry.
+                      var ix=port?num(bridgeMap[port]):null;
+                      if (!ix) ix=null;
+                      var ids=qbridge?(vlanMap[fid]||[]).slice().sort(function(a,b){return a-b;}):[contextVlan];
+                      rows.push({mac:link,fdb_id:fid,vlan_ids:ids,bridge_port:port,if_index:ix,
+                          interface:ifInfo(ix),fdb_status:status,dynamically_learned:status===null?null:status===3});
+                  });
+                  return result({table:'bridge_fdb',source:qbridge?'Q-BRIDGE-MIB':'BRIDGE-MIB',
+                      scope:qbridge?'visible_q_bridge_tables':'configured_vlan_context',configured_vlan:contextVlan,
+                      coverage:rows.length?'observed_rows':'no_valid_rows_or_table_not_visible',skipped_invalid_rows:invalid},rows);
+          master_item:
+            key: cisco.inventory.fdb.qbridge.walk
+          tags:
+            - tag: component
+              value: cisco-inventory
+      macros:
+        - macro: '{$CISCO.INV.INTERVAL}'
+          value: 15m
+          description: Interface IPv4 and ARP polling interval.
+        - macro: '{$CISCO.INV.FDB.INTERVAL}'
+          value: 15m
+          description: FDB polling interval.
+        - macro: '{$CISCO.INV.HISTORY}'
+          value: 1d
+          description: Retention for JSON snapshots.
+    - uuid: b91c9495e6164b3c8997646af89d6fd5
+      template: Cisco BRIDGE FDB by SNMP VLAN Context
+      name: Cisco BRIDGE FDB by SNMP VLAN Context
+      description: Optional Catalyst fallback. Link to a dedicated Zabbix host for one verified Cisco VLAN-specific SNMP context. No NetBox writes.
+      groups:
+        - name: Templates/Cisco SNMP Inventory
+      items:
+        - uuid: 5389565d0cb946638c1050e6ae21e948
+          name: 'Cisco inventory: VLAN context MAC table (JSON) (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.17.1.4.1.2,1.3.6.1.2.1.17.4.3.1.2,1.3.6.1.2.1.17.4.3.1.3]
+          key: cisco.inventory.fdb.context.walk
+          delay: '{$CISCO.INV.FDB.INTERVAL}'
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: Master walk; raw output is not stored.
+          tags:
+            - tag: component
+              value: cisco-inventory
+        - uuid: 1658522276b2483aad8546724e8904dd
+          name: 'Cisco inventory: VLAN context MAC table (JSON)'
+          type: DEPENDENT
+          key: cisco.inventory.fdb.context.json
+          history: '{$CISCO.INV.HISTORY}'
+          value_type: TEXT
+          trends: '0'
+          description: Legacy BRIDGE-MIB FDB for one VLAN-specific SNMP context. Configure the SNMP context and VLAN macro separately.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var qbridge = false;
+                  var ports = column(qbridge?'17.7.1.2.2.1.2':'17.4.3.1.2');
+                  var states = column(qbridge?'17.7.1.2.2.1.3':'17.4.3.1.3');
+                  var bridgeMap=column('17.1.4.1.2'), vlanMap={}, invalid=0;
+                  var contextVlan=qbridge?null:dec('{$CISCO.INV.VLAN.ID}') || 0;
+                  if (contextVlan!==null && (contextVlan<1 || contextVlan>4094))
+                      throw 'Set the Cisco VLAN ID macro to 1–4094 and configure the matching SNMP context on this Zabbix host.';
+                  if (qbridge) {
+                      var vlans=column('17.7.1.4.2.1.3');
+                      sortKeys(vlans).forEach(function(k) {
+                          var a=k.split('.'), vid=dec(a[1]), fid=num(vlans[k]);
+                          if (a.length!==2 || vid===null || vid<1 || vid>4094 || fid===null) return;
+                          if (!own(vlanMap,fid)) vlanMap[fid]=[];
+                          if (vlanMap[fid].indexOf(vid)<0) vlanMap[fid].push(vid);
+                      });
+                  }
+                  var rows=[];
+                  sortKeys(ports).forEach(function(k) {
+                      var a=k.split('.'), fid=qbridge?dec(a[0]):null, link=macIndex(qbridge?a.slice(1):a);
+                      var port=num(ports[k]), status=num(states[k]);
+                      if (!link || port===null || (qbridge && fid===null)) {invalid++;return;}
+                      if (status===2) return; // MIB status invalid(2) is not a live FDB entry.
+                      var ix=port?num(bridgeMap[port]):null;
+                      if (!ix) ix=null;
+                      var ids=qbridge?(vlanMap[fid]||[]).slice().sort(function(a,b){return a-b;}):[contextVlan];
+                      rows.push({mac:link,fdb_id:fid,vlan_ids:ids,bridge_port:port,if_index:ix,
+                          interface:ifInfo(ix),fdb_status:status,dynamically_learned:status===null?null:status===3});
+                  });
+                  return result({table:'bridge_fdb',source:qbridge?'Q-BRIDGE-MIB':'BRIDGE-MIB',
+                      scope:qbridge?'visible_q_bridge_tables':'configured_vlan_context',configured_vlan:contextVlan,
+                      coverage:rows.length?'observed_rows':'no_valid_rows_or_table_not_visible',skipped_invalid_rows:invalid},rows);
+          master_item:
+            key: cisco.inventory.fdb.context.walk
+          tags:
+            - tag: component
+              value: cisco-inventory
+      macros:
+        - macro: '{$CISCO.INV.FDB.INTERVAL}'
+          value: 15m
+          description: FDB polling interval.
+        - macro: '{$CISCO.INV.HISTORY}'
+          value: 1d
+          description: Retention for JSON snapshots.
+        - macro: '{$CISCO.INV.VLAN.ID}'
+          value: '0'
+          description: Set to the actual VLAN ID on this context host (1-4094). Setting this macro does not change SNMP context.
+    - uuid: 9ca8c06f97ac45c3924e286457f4b96e
+      template: Standard SNMP Interface IPv4 Inventory
+      name: Standard SNMP Interface IPv4 Inventory
+      description: Shared IF-MIB and IP-MIB inventory for SNMP-capable devices. Read-only. Includes interfaces with no IPv4 address. No NetBox
+        writes.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 2420ec9c53c84b8e9bbbd57a1af48207
+          name: 'SNMP inventory: interfaces and IPv4 addresses (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.2.2.1.4,1.3.6.1.2.1.2.2.1.5,1.3.6.1.2.1.2.2.1.7,1.3.6.1.2.1.31.1.1.1.15,1.3.6.1.2.1.31.1.1.1.18,1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.1,1.3.6.1.2.1.2.2.1.6,1.3.6.1.2.1.4.20.1.2,1.3.6.1.2.1.4.20.1.3,1.3.6.1.2.1.4.34.1.3,1.3.6.1.2.1.4.34.1.5]
+          key: std.snmp.inventory.addressing.walk
+          delay: '{$STD.SNMP.INV.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Master SNMP walk. Raw output is not retained.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 9ced6609ed9a480fa9d7285e9f1c7fbb
+          name: 'SNMP inventory: interfaces and own MACs (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.interfaces.json
+          history: '{$STD.SNMP.INV.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Interface names and reported physical addresses, including interfaces without IPv4 addresses.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var indexes = {};
+                  ['2.2.1.1',ifName,ifDescr,ifMac].forEach(function(col) {
+                      sortKeys(column(col)).forEach(function(k) {
+                          var ix=dec(k);
+                          if (ix && ix<=2147483647) indexes[ix]=true;
+                      });
+                  });
+                  var rows=Object.keys(indexes).map(Number).sort(function(a,b){return a-b;}).map(function(ix){
+                      return {if_index:ix,interface:ifInfo(ix),interface_mac:mac(column(ifMac)[ix]),
+                          if_type:num(column('2.2.1.3')[ix]),description:txt(column('31.1.1.1.18')[ix])||txt(column(ifDescr)[ix]),
+                          mtu:num(column('2.2.1.4')[ix]),speed_mbps:num(column('31.1.1.1.15')[ix]),speed_bps:num(column('2.2.1.5')[ix]),admin_status:num(column('2.2.1.7')[ix])};
+                  });
+                  return result({table:'interfaces',scope:'interfaces_in_polled_context',
+                      coverage:rows.length?'observed_rows':'no_interface_rows_or_table_not_visible'},rows);
+          master_item:
+            key: std.snmp.inventory.addressing.walk
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 4621636326c74899887622364e72bd11
+          name: 'SNMP inventory: configured IPv4 and interfaces (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.ipv4.json
+          history: '{$STD.SNMP.INV.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Configured IPv4 rows with interface name, ifIndex, CIDR where known and interface MAC where available.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var legacy = column('4.20.1.2'), masks = column('4.20.1.3');
+                  var modern = column('4.34.1.3'), pointers = column('4.34.1.5');
+                  var byKey={}, invalid=0;
+                  function add(ip, ix, plen, source) {
+                      if (!ip || !ix || ip==='0.0.0.0') {invalid++; return;}
+                      var key=ix+'|'+ip, prev=byKey[key];
+                      if (prev && (source==='ipAddrTable' || (prev.prefix_length!==null && plen===null))) return;
+                      byKey[key]={ipv4:ip, prefix_length:plen, cidr:plen===null?null:ip+'/'+plen, if_index:ix,
+                          interface:ifInfo(ix), interface_mac:mac(column(ifMac)[ix]), if_type:num(column('2.2.1.3')[ix]),
+                          description:txt(column('31.1.1.1.18')[ix])||txt(column(ifDescr)[ix]),mtu:num(column('2.2.1.4')[ix]),
+                          speed_mbps:num(column('31.1.1.1.15')[ix]),speed_bps:num(column('2.2.1.5')[ix]),admin_status:num(column('2.2.1.7')[ix]),source:source};
+                  }
+                  sortKeys(legacy).forEach(function(k){add(ipv4(k.split('.')),num(legacy[k]),maskPrefix(masks[k]),'ipAddrTable');});
+                  sortKeys(modern).forEach(function(k){
+                      var a=k.split('.');
+                      if (a[0]!=='1') return;
+                      var ix=num(modern[k]);
+                      add(ipv4Index(a),ix,pointerPrefix(pointers[k],ix),'ipAddressTable');
+                  });
+                  var rows=sortKeys(byKey).map(function(k){return byKey[k];});
+                  return result({table:'interface_ipv4',scope:'configured_addresses_in_polled_context',
+                      coverage:rows.length?'observed_rows':'no_ipv4_rows_or_tables_not_visible', skipped_invalid_ipv4_rows:invalid},rows);
+          master_item:
+            key: std.snmp.inventory.addressing.walk
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.INV.INTERVAL}'
+          value: 15m
+          description: SNMP polling interval. A host macro overrides all standard inventory modules on that host.
+        - macro: '{$STD.SNMP.INV.HISTORY}'
+          value: 1d
+          description: JSON snapshot retention.
+    - uuid: eedc64637ca24f20bb0c0253c66caee8
+      template: Standard SNMP IPv4 ARP
+      name: Standard SNMP IPv4 ARP
+      description: Shared IPv4 neighbor inventory for Layer 3 devices. Uses modern and legacy IP-MIB tables; visibility depends on SNMP view and
+        routing context.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: e0dded1c817f44d7829e70752386b8de
+          name: 'SNMP inventory: IPv4 ARP (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.4.22.1.2,1.3.6.1.2.1.4.22.1.4,1.3.6.1.2.1.4.35.1.4,1.3.6.1.2.1.4.35.1.6,1.3.6.1.2.1.4.35.1.7]
+          key: std.snmp.inventory.arp.walk
+          delay: '{$STD.SNMP.INV.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Master SNMP walk. Raw output is not retained.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 0e27630bae2c42c9936d20e9df081398
+          name: 'SNMP inventory: IPv4 ARP (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.arp.json
+          history: '{$STD.SNMP.INV.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: IPv4 ARP observations. Not device-interface assignments.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var old=column('4.22.1.2'), oldTypes=column('4.22.1.4');
+                  var modern=column('4.35.1.4'), types=column('4.35.1.6'), states=column('4.35.1.7');
+                  var byKey={}, invalid=0;
+                  function add(ix, ip, link, type, state, source) {
+                      if (!ix || !ip || ip==='0.0.0.0') {invalid++; return;}
+                      var key=ix+'|'+ip, prev=byKey[key];
+                      if (prev && prev.mac && !link) return;
+                      byKey[key]={ipv4:ip,mac:link,if_index:ix,interface:ifInfo(ix),neighbor_type:type,neighbor_state:state,source:source};
+                  }
+                  sortKeys(old).forEach(function(k){
+                      var a=k.split('.');
+                      add(dec(a[0]),ipv4(a.slice(1)),mac(old[k]),num(oldTypes[k]),null,'ipNetToMediaTable');
+                  });
+                  sortKeys(modern).forEach(function(k){
+                      var a=k.split('.');
+                      if(a[1]!=='1') return;
+                      add(dec(a[0]),ipv4Index(a.slice(1)),mac(modern[k]),num(types[k]),num(states[k]),'ipNetToPhysicalTable');
+                  });
+                  var rows=sortKeys(byKey).map(function(k){return byKey[k];});
+                  return result({table:'arp_ipv4',scope:'neighbors_in_polled_context',
+                      coverage:rows.length?'observed_rows':'no_ipv4_rows_or_tables_not_visible',skipped_invalid_ipv4_rows:invalid},rows);
+          master_item:
+            key: std.snmp.inventory.arp.walk
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.INV.INTERVAL}'
+          value: 15m
+          description: SNMP polling interval. A host macro overrides all standard inventory modules on that host.
+        - macro: '{$STD.SNMP.INV.HISTORY}'
+          value: 1d
+          description: JSON snapshot retention.
+    - uuid: c267512ec4a74c7697cb69846bf2e776
+      template: Standard SNMP MAC FDB Q-BRIDGE
+      name: Standard SNMP MAC FDB Q-BRIDGE
+      description: Shared VLAN-aware switch forwarding inventory. Link where Q-BRIDGE-MIB is supported.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 1db57f813d7043e79f50a860562e5777
+          name: 'SNMP inventory: VLAN-aware MAC forwarding table (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.17.1.4.1.2,1.3.6.1.2.1.17.7.1.2.2.1.2,1.3.6.1.2.1.17.7.1.2.2.1.3,1.3.6.1.2.1.17.7.1.4.2.1.3]
+          key: std.snmp.inventory.fdb.qbridge.walk
+          delay: '{$STD.SNMP.INV.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Master SNMP walk. Raw output is not retained.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: e8896e556d0a4f88b846858dbb317746
+          name: 'SNMP inventory: VLAN-aware MAC forwarding table (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.fdb.qbridge.json
+          history: '{$STD.SNMP.INV.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Q-BRIDGE-MIB FDB, bridge-port and VLAN mappings. Empty VLAN IDs mean unknown.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var qbridge = true;
+                  var ports = column(qbridge?'17.7.1.2.2.1.2':'17.4.3.1.2');
+                  var states = column(qbridge?'17.7.1.2.2.1.3':'17.4.3.1.3');
+                  var bridgeMap=column('17.1.4.1.2'), vlanMap={}, invalid=0;
+                  var contextVlan=qbridge?null:null;
+                  if (contextVlan!==null && (contextVlan<1 || contextVlan>4094))
+                      throw 'Set the Cisco VLAN ID macro to 1–4094 and configure the matching SNMP context on this Zabbix host.';
+                  if (qbridge) {
+                      var vlans=column('17.7.1.4.2.1.3');
+                      sortKeys(vlans).forEach(function(k) {
+                          var a=k.split('.'), vid=dec(a[1]), fid=num(vlans[k]);
+                          if (a.length!==2 || vid===null || vid<1 || vid>4094 || fid===null) return;
+                          if (!own(vlanMap,fid)) vlanMap[fid]=[];
+                          if (vlanMap[fid].indexOf(vid)<0) vlanMap[fid].push(vid);
+                      });
+                  }
+                  var rows=[];
+                  sortKeys(ports).forEach(function(k) {
+                      var a=k.split('.'), fid=qbridge?dec(a[0]):null, link=macIndex(qbridge?a.slice(1):a);
+                      var port=num(ports[k]), status=num(states[k]);
+                      if (!link || port===null || (qbridge && fid===null)) {invalid++;return;}
+                      if (status===2) return; // MIB status invalid(2) is not a live FDB entry.
+                      var ix=port?num(bridgeMap[port]):null;
+                      if (!ix) ix=null;
+                      var ids=qbridge?(vlanMap[fid]||[]).slice().sort(function(a,b){return a-b;}):[contextVlan];
+                      rows.push({mac:link,fdb_id:fid,vlan_ids:ids,bridge_port:port,if_index:ix,
+                          interface:ifInfo(ix),fdb_status:status,dynamically_learned:status===null?null:status===3});
+                  });
+                  return result({table:'bridge_fdb',source:qbridge?'Q-BRIDGE-MIB':'BRIDGE-MIB',
+                      scope:qbridge?'visible_q_bridge_tables':'configured_vlan_context',configured_vlan:contextVlan,
+                      coverage:rows.length?'observed_rows':'no_valid_rows_or_table_not_visible',skipped_invalid_rows:invalid},rows);
+          master_item:
+            key: std.snmp.inventory.fdb.qbridge.walk
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.INV.INTERVAL}'
+          value: 15m
+          description: SNMP polling interval. A host macro overrides all standard inventory modules on that host.
+        - macro: '{$STD.SNMP.INV.HISTORY}'
+          value: 1d
+          description: JSON snapshot retention.
+    - uuid: f385f755ad144ab4a5f5ad75c63469d6
+      template: Standard SNMP MAC FDB BRIDGE
+      name: Standard SNMP MAC FDB BRIDGE
+      description: Shared legacy bridge forwarding inventory. Link instead of Q-BRIDGE when the latter is missing or incomplete. Uses the SNMP
+        context configured on the host.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: a2d414625b094de0ba7fc135f63c9819
+          name: 'SNMP inventory: legacy bridge MAC forwarding table (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.17.1.4.1.2,1.3.6.1.2.1.17.4.3.1.2,1.3.6.1.2.1.17.4.3.1.3]
+          key: std.snmp.inventory.fdb.bridge.walk
+          delay: '{$STD.SNMP.INV.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Master SNMP walk. Raw output is not retained.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 1045c8e3306246918af18b2485f8e8b2
+          name: 'SNMP inventory: legacy bridge MAC forwarding table (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.fdb.bridge.json
+          history: '{$STD.SNMP.INV.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Legacy BRIDGE-MIB FDB. By default the VLAN is unknown; label only a verified single-VLAN SNMP context.
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = base + t + '.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var qbridge = false;
+                  var ports = column(qbridge?'17.7.1.2.2.1.2':'17.4.3.1.2');
+                  var states = column(qbridge?'17.7.1.2.2.1.3':'17.4.3.1.3');
+                  var bridgeMap=column('17.1.4.1.2'), vlanMap={}, invalid=0;
+                  var contextVlan=qbridge?null:dec('{$STD.SNMP.INV.FDB.VLAN.ID}');
+                  if (contextVlan===null || contextVlan>4094)
+                      throw 'FDB.VLAN.ID must be 0 (unknown) or a VLAN ID from 1 to 4094.';
+                  if (contextVlan===0) contextVlan=null;
+                  if (qbridge) {
+                      var vlans=column('17.7.1.4.2.1.3');
+                      sortKeys(vlans).forEach(function(k) {
+                          var a=k.split('.'), vid=dec(a[1]), fid=num(vlans[k]);
+                          if (a.length!==2 || vid===null || vid<1 || vid>4094 || fid===null) return;
+                          if (!own(vlanMap,fid)) vlanMap[fid]=[];
+                          if (vlanMap[fid].indexOf(vid)<0) vlanMap[fid].push(vid);
+                      });
+                  }
+                  var rows=[];
+                  sortKeys(ports).forEach(function(k) {
+                      var a=k.split('.'), fid=qbridge?dec(a[0]):null, link=macIndex(qbridge?a.slice(1):a);
+                      var port=num(ports[k]), status=num(states[k]);
+                      if (!link || port===null || (qbridge && fid===null)) {invalid++;return;}
+                      if (status===2) return; // MIB status invalid(2) is not a live FDB entry.
+                      var ix=port?num(bridgeMap[port]):null;
+                      if (!ix) ix=null;
+                      var ids=qbridge?(vlanMap[fid]||[]).slice().sort(function(a,b){return a-b;}):(contextVlan===null?[]:[contextVlan]);
+                      rows.push({mac:link,fdb_id:fid,vlan_ids:ids,bridge_port:port,if_index:ix,
+                          interface:ifInfo(ix),fdb_status:status,dynamically_learned:status===null?null:status===3});
+                  });
+                  return result({table:'bridge_fdb',source:qbridge?'Q-BRIDGE-MIB':'BRIDGE-MIB',
+                      scope:qbridge?'visible_q_bridge_tables':(contextVlan===null?'visible_bridge_table_vlan_unknown':'configured_vlan_context'),configured_vlan:contextVlan,
+                      coverage:rows.length?'observed_rows':'no_valid_rows_or_table_not_visible',skipped_invalid_rows:invalid},rows);
+          master_item:
+            key: std.snmp.inventory.fdb.bridge.walk
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.INV.INTERVAL}'
+          value: 15m
+          description: SNMP polling interval. A host macro overrides all standard inventory modules on that host.
+        - macro: '{$STD.SNMP.INV.HISTORY}'
+          value: 1d
+          description: JSON snapshot retention.
+        - macro: '{$STD.SNMP.INV.FDB.VLAN.ID}'
+          value: '0'
+          description: Leave 0 unless this SNMP host is scoped to one verified VLAN. This macro only labels the output; it does not select an
+            SNMP context.
+    - uuid: 064ba8d77565451f89867c2f3ab5e095
+      template: Standard SNMP Hardware and Connector Inventory
+      name: Standard SNMP Hardware and Connector Inventory
+      description: Optional read-only ENTITY-MIB hardware and conservative console, serial and power connector evidence. Not a complete physical
+        port inventory.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 7daeae2433394f4089a7fc364a57b63e
+          name: 'SNMP inventory: hardware and connector evidence (raw SNMP)'
+          key: std.snmp.inventory.hardware.walk
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.47.1.1.1.1,1.3.6.1.2.1.47.1.3.2.1.2,1.3.6.1.2.1.33.2.1.2,1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.3]
+          delay: '{$STD.SNMP.EXT.HARDWARE.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Read-only master walk. No raw data retention.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: c6ad43b663f44064b0185b8dbfc12c15
+          name: 'SNMP inventory: modules, PSUs and other hardware (JSON)'
+          key: std.snmp.inventory.hardware.json
+          type: DEPENDENT
+          history: '{$STD.SNMP.EXT.HARDWARE.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Reported ENTITY-MIB chassis, containers, modules and FRUs. PSU rows are components, not inlet counts. Review fixed modules
+            before NetBox use.
+          master_item:
+            key: std.snmp.inventory.hardware.walk
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = (t.charAt(0)==='='?t.slice(1):base+t)+'.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var entityRoot='47.1.1.1.1.';
+                  var cls=column(entityRoot+'5');
+                  var classes={3:'chassis',4:'backplane',5:'container',6:'power_supply',7:'fan',8:'sensor',9:'module',11:'stack',12:'cpu',13:'energy_object',14:'battery'};
+                  var modules=0, supplies=0, known=0;
+                  var rows=[];
+                  function field(c,k){return txt(column(entityRoot+c)[k]);}
+                  sortKeys(cls).forEach(function(k) {
+                      var ix=dec(k), c=num(cls[k]);
+                      if (!ix || c===null) return;
+                      known++;
+                      if (!own(classes,c)) return;
+                      var fru=num(column(entityRoot+'16')[k]), parent=num(column(entityRoot+'4')[k]);
+                      var position=field('6',k);
+                      position=position!==null && /^-?\d+$/.test(position)?Number(position):null;
+                      if (c===9) modules++;
+                      if (c===6) supplies++;
+                      rows.push({entity_index:ix, parent_entity_index:parent>0?parent:null,
+                          relative_position:position>=0?position:null, entity_class:classes[c], entity_class_id:c,
+                          name:field('7',k), description:field('2',k), vendor_type_oid:field('3',k),
+                          manufacturer:field('12',k), model:field('13',k), serial:field('11',k),
+                          hardware_rev:field('8',k), firmware_rev:field('9',k), software_rev:field('10',k),
+                          is_fru:fru===1?true:fru===2?false:null});
+                  });
+                  rows.sort(function(a,b){return a.entity_index-b.entity_index;});
+                  return result({table:'hardware_entities',source:'ENTITY-MIB',scope:'reported_components_not_a_netbox_module_plan',
+                      entity_class_rows_seen:known,module_rows:modules,power_supply_rows:supplies,
+                      coverage:known?'entity_class_table_observed':'entity_class_table_not_visible_or_empty'},rows);
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: a5cf9e726e8d4250b2bb68628eb0d293
+          name: 'SNMP inventory: console and power connector candidates (JSON)'
+          key: std.snmp.inventory.connectors.json
+          type: DEPENDENT
+          history: '{$STD.SNMP.EXT.HARDWARE.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Explicit connector labels and serial interface evidence. These observations require physical verification, including connector
+            type and role.
+          master_item:
+            key: std.snmp.inventory.hardware.walk
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = (t.charAt(0)==='='?t.slice(1):base+t)+'.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var er='47.1.1.1.1.', cls=column(er+'5'), names=column(er+'7'), descriptions=column(er+'2');
+                  var validIfTypes=column('2.2.1.3'), rs232=column('33.2.1.2'), mapping=column('47.1.3.2.1.2');
+                  var entityIndexSet={}, byEntity={}, serialOnEntity={}, rows=[];
+                  [cls,names,descriptions].forEach(function(col){sortKeys(col).forEach(function(k){if(dec(k)>0) entityIndexSet[k]=true;});});
+                  function normalize(s){return (s||'').toLowerCase().replace(/[_-]/g,' ').replace(/\s+/g,' ').trim();}
+                  function consoleLabel(s){
+                      s=normalize(s);
+                      if (/\b(virtual|remote|telnet|ssh|vty|vga|ethernet|gigabit)\b|\bconsole (server|access|service)\b/.test(s)) return false;
+                      return /\bconsole(?:\d+)?\b/.test(s) || /^con\s*\d+$/.test(s);
+                  }
+                  function powerLabel(s){
+                      s=normalize(s);
+                      if (/\b(poe|power over ethernet|ethernet|sensor|voltage|current|status|temperature|bay|slot|cage|controller|module)\b/.test(s)) return null;
+                      if (/\b(?:power|ac|dc)\s+(?:output|outlet|out)\b/.test(s)) return 'power_outlet_candidate';
+                      if (/\b(?:power|ac|dc)\s+(?:inlet|input|in|receptacle)\b/.test(s) ||
+                          /\b(?:ac|dc)\s+(?:power\s+)?(?:inlet|input|in)\b/.test(s) || /\b(?:psu|power supply)\s*\d*\s+(?:ac\s+|dc\s+)?(?:input|inlet)\b/.test(s)) return 'power_input_candidate';
+                      if (/\bpower\s+(?:connector|port)\b/.test(s)) return 'power_connector_direction_unknown';
+                      return null;
+                  }
+                  sortKeys(mapping).forEach(function(k){
+                      var a=k.split('.'), ix=dec(a[0]), ptr=txt(mapping[k]);
+                      if(a.length!==2 || !ix || !ptr) return;
+                      var m=/^\.?(?:1\.3\.6\.1\.2\.1\.2\.2\.1|1\.3\.6\.1\.2\.1\.31\.1\.1\.1)\.\d+\.(\d+)$/.exec(ptr);
+                      var ii=m?dec(m[1]):null;
+                      if(!ii) return;
+                      if(!own(byEntity,ix)) byEntity[ix]=[];
+                      if(byEntity[ix].indexOf(ii)<0) byEntity[ix].push(ii);
+                  });
+                  sortKeys(entityIndexSet).forEach(function(k){
+                      var ix=dec(k), c=num(cls[k]), name=txt(names[k]), desc=txt(descriptions[k]);
+                      // Do not turn PSU/linecard/sensor labels into physical connectors.
+                      if(c!==null && [1,2,5,10].indexOf(c)<0) return;
+                      var label=name||'', power=powerLabel(label), kind=power, evidence='entity_name';
+                      if(!kind && consoleLabel(label)){kind='console_candidate';}
+                      if(!kind && c===10){
+                          kind=powerLabel(desc);
+                          if(!kind && consoleLabel(desc) && !/\b(console\s+(?:server|access|service)|port[- ]channel)\b/i.test(desc||''))
+                              kind='console_candidate';
+                          evidence='entity_port_description';
+                      }
+                      if(!kind) return;
+                      var ifs=(byEntity[ix]||[]).sort(function(a,b){return a-b;});
+                      if(kind==='console_candidate') ifs.forEach(function(ii){serialOnEntity[ii]=true;});
+                      rows.push({kind:kind,entity_index:ix,parent_entity_index:num(column(er+'4')[k])||null,
+                          entity_class_id:c,name:name,description:desc,if_indexes:ifs,
+                          interface:ifs.length===1?ifInfo(ifs[0]):null,rs232_port_type:ifs.length===1?num(rs232[ifs[0]]):null,
+                          evidence:evidence,requires_physical_verification:true});
+                  });
+                  var serials={};
+                  sortKeys(rs232).forEach(function(k){if(dec(k)>0 && num(rs232[k])!==null) serials[k]=true;});
+                  sortKeys(validIfTypes).forEach(function(k){if(dec(k)>0 && num(validIfTypes[k])===33) serials[k]=true;});
+                  sortKeys(serials).forEach(function(k){
+                      if(own(serialOnEntity,k)) return;
+                      var ix=dec(k), name=ifInfo(ix), rs=num(rs232[k]);
+                      rows.push({kind:consoleLabel(name)?'console_candidate':'serial_port_role_unknown',
+                          entity_index:null,parent_entity_index:null,entity_class_id:null,name:name,description:null,
+                          if_indexes:[ix],interface:name,rs232_port_type:rs,
+                          evidence:rs===null?'IF-MIB_rs232_type':'RS-232-MIB',requires_physical_verification:true});
+                  });
+                  return result({table:'physical_connector_evidence',scope:'console_serial_and_power_connector_candidates_only',
+                      reported_entity_rows:Object.keys(entityIndexSet).length,reported_serial_interfaces:Object.keys(serials).length,
+                      coverage:rows.length?'candidates_observed':'no_connector_evidence_not_proof_of_absence'},rows);
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.EXT.HARDWARE.INTERVAL}'
+          value: 6h
+          description: Polling interval for this optional template.
+        - macro: '{$STD.SNMP.EXT.HARDWARE.HISTORY}'
+          value: 1d
+          description: JSON retention for this optional template.
+    - uuid: 2f9989dd18f84a85b5486919a7d5a821
+      template: Standard SNMP LAG Membership
+      name: Standard SNMP LAG Membership
+      description: Optional read-only IEEE8023-LAG-MIB membership with a conservative IF-MIB interface-stack fallback.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 652c9af5658647288dc820ee43775e6b
+          name: 'SNMP inventory: LAG member evidence (raw SNMP)'
+          key: std.snmp.inventory.lag.walk
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.31.1.2.1.3,1.2.840.10006.300.43.1.1.1.1.2,1.2.840.10006.300.43.1.2.1.1.12,1.2.840.10006.300.43.1.2.1.1.13]
+          delay: '{$STD.SNMP.EXT.LAG.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Read-only master walk. No raw data retention.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 882f0d6d29c446fe8d7af52e00030130
+          name: 'SNMP inventory: LAG membership (JSON)'
+          key: std.snmp.inventory.lag.json
+          type: DEPENDENT
+          history: '{$STD.SNMP.EXT.LAG.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Reported aggregates, attached members, selections and separately labelled IF-MIB inferences. Unknown mappings remain unknown.
+          master_item:
+            key: std.snmp.inventory.lag.walk
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = (t.charAt(0)==='='?t.slice(1):base+t)+'.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var lagPrefix='=1.2.840.10006.300.43.';
+                  var attached=column(lagPrefix+'1.2.1.1.13'), selected=column(lagPrefix+'1.2.1.1.12');
+                  var types=column('2.2.1.3'), stack=column('31.1.2.1.3'), declared=column(lagPrefix+'1.1.1.1.2');
+                  var agg={}, member={}, stackByMember={};
+                  function ifidx(k){var n=dec(k);return n>0&&n<=2147483647?n:null;}
+                  function sane(v,n){return n===null||n>2147483647||n===v?null:n;}
+                  function collectAggregate(k,why){
+                      if (!ifidx(k)) return;
+                      if(!own(agg,k)) agg[k]=[];
+                      if(agg[k].indexOf(why)<0) agg[k].push(why);
+                  }
+                  sortKeys(types).forEach(function(k){if(num(types[k])===161) collectAggregate(k,'IF-MIB_ieee8023adLag');});
+                  sortKeys(declared).forEach(function(k){if(txt(declared[k])) collectAggregate(k,'IEEE8023-LAG-MIB_aggregator_table');});
+                  [attached,selected].forEach(function(col,i){
+                      sortKeys(col).forEach(function(k){
+                          var ix=ifidx(k), n=num(col[k]);
+                          if(!ix || n===null || n>2147483647 || n===ix) return;
+                          member[k]=true;
+                          if(n>0) collectAggregate(String(n),i===0?'IEEE8023-LAG-MIB_attached':'IEEE8023-LAG-MIB_selected');
+                      });
+                  });
+                  sortKeys(stack).forEach(function(k){
+                      var a=k.split('.'), hi=ifidx(a[0]), lo=ifidx(a[1]), lowType=num(types[lo]);
+                      // Do not assume VLAN, tunnel, or bridge relationships are aggregation.
+                      if(a.length!==2 || !hi || !lo || hi===lo || num(stack[k])!==1 || !own(agg,hi) || own(agg,lo)) return;
+                      if([6,7,62,69,117].indexOf(lowType)<0 && !own(member,lo)) return;
+                      if(!own(stackByMember,lo)) stackByMember[lo]=[];
+                      if(stackByMember[lo].indexOf(hi)<0) stackByMember[lo].push(hi);
+                  });
+                  var candidates={};
+                  [member,stackByMember].forEach(function(t){sortKeys(t).forEach(function(k){candidates[k]=true;});});
+                  var rows=[], attachedCount=0;
+                  Object.keys(candidates).map(Number).sort(function(a,b){return a-b;}).forEach(function(ix){
+                      var att=sane(ix,num(attached[ix])), sel=sane(ix,num(selected[ix]));
+                      var st=(stackByMember[ix]||[]).sort(function(a,b){return a-b;});
+                      var chosen=null, status, source;
+                      if(att>0){chosen=att;status='attached';source='IEEE8023-LAG-MIB';attachedCount++;}
+                      else if(sel>0){
+                          chosen=sel;status=att===0?'selected_not_attached':'selected_attachment_unknown';source='IEEE8023-LAG-MIB';
+                      } else if(st.length===1){
+                          chosen=st[0];status=att===0?'stack_observed_not_attached':'stack_inferred';source='IF-MIB_ifStackStatus';
+                      } else if(st.length>1){
+                          status='ambiguous_stack';source='IF-MIB_ifStackStatus';
+                      } else {
+                          status=att===0?'not_attached':'membership_unknown';source='IEEE8023-LAG-MIB';
+                      }
+                      rows.push({member_if_index:ix,member_interface:ifInfo(ix),aggregate_if_index:chosen,
+                          aggregate_interface:ifInfo(chosen),attached_aggregate_if_index:att,selected_aggregate_if_index:sel,
+                          status:status,source:source,ifstack_candidates:st,
+                          conflicting_stack:chosen!==null && st.some(function(x){return x!==chosen;})});
+                  });
+                  var aggregators=Object.keys(agg).map(Number).sort(function(a,b){return a-b;}).map(function(ix){
+                      return {if_index:ix,interface:ifInfo(ix),evidence:agg[ix]};
+                  });
+                  return result({table:'lag_membership',scope:'members_and_aggregates_in_polled_context',
+                      coverage:rows.length?'member_evidence_observed':aggregators.length?'aggregators_observed_membership_unknown':'no_lag_evidence_not_proof_of_absence',
+                      attached_rows:attachedCount,aggregators:aggregators},rows);
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.EXT.LAG.INTERVAL}'
+          value: 15m
+          description: Polling interval for this optional template.
+        - macro: '{$STD.SNMP.EXT.LAG.HISTORY}'
+          value: 1d
+          description: JSON retention for this optional template.
+    - uuid: 2ec9e91a5c484a7ea0addfded62ef7d7
+      template: Standard SNMP LLDP Neighbors
+      name: Standard SNMP LLDP Neighbors
+      description: Physical neighbor port evidence for NetBox cable discovery, including LACP member links. LLDP must be enabled on actual member ports. Does not infer member pairings from aggregate MACs.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 176d6b4321634bd094358e1c2f83d882
+          name: 'SNMP inventory: LLDP neighbors (raw SNMP)'
+          type: SNMP_AGENT
+          snmp_oid: walk[1.0.8802.1.1.2.1.3.7.1.2,1.0.8802.1.1.2.1.3.7.1.3,1.0.8802.1.1.2.1.3.7.1.4,1.0.8802.1.1.2.1.4.1.1.4,1.0.8802.1.1.2.1.4.1.1.5,1.0.8802.1.1.2.1.4.1.1.6,1.0.8802.1.1.2.1.4.1.1.7,1.0.8802.1.1.2.1.4.1.1.8,1.0.8802.1.1.2.1.4.1.1.9]
+          key: std.snmp.inventory.lldp.walk
+          delay: '{$STD.SNMP.LLDP.INTERVAL}'
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+        - uuid: 60bddaab32cf469c89442f2c185dd0c0
+          name: 'SNMP inventory: LLDP neighbors (JSON)'
+          type: DEPENDENT
+          key: std.snmp.inventory.lldp.json
+          history: 1d
+          value_type: TEXT
+          trends: '0'
+          master_item:
+            key: std.snmp.inventory.lldp.walk
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var values={}, records=String(value).split(/\r?\n/);
+                  for(var i=0;i<records.length;i++){
+                      var m=/^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(records[i]);
+                      if(!m||/No Such|No more variables|End of MIB/i.test(m[2]))continue;
+                      values[m[1]]=m[2];
+                  }
+                  function raw(s){return s===undefined?null:String(s).replace(/^(?:STRING|Hex-STRING|INTEGER|OID|OCTET STRING):\s*/i,'').replace(/^"|"$/g,'').trim();}
+                  function text(s){
+                      var t=raw(s);if(t===null)return null;
+                      if(/^Hex-STRING:/i.test(s)){
+                          var a=t.split(/[:\s]+/),out='';
+                          for(var j=0;j<a.length;j++){if(!/^[0-9a-f]{2}$/i.test(a[j]))return null;var n=parseInt(a[j],16);if(n<32||n>126)return null;out+=String.fromCharCode(n);}
+                          return out||null;
+                      }
+                      return t||null;
+                  }
+                  function num(s){var t=raw(s),m=t&&(/\((-?\d+)\)$/.exec(t)||/^(-?\d+)$/.exec(t));return m?Number(m[1]):null;}
+                  function mac(s){var t=raw(s);if(!t)return null;var a=t.split(/[:\s-]+/);if(a.length!==6)return null;for(var j=0;j<6;j++){if(!/^[0-9a-f]{1,2}$/i.test(a[j]))return null;a[j]=('0'+a[j].toLowerCase()).slice(-2);}return a.join(':');}
+                  var local='1.0.8802.1.1.2.1.3.7.1.',remote='1.0.8802.1.1.2.1.4.1.1.',indexes={};
+                  for(var oid in values){
+                      var prefix=remote+'7.';
+                      if(oid.indexOf(prefix)===0)indexes[oid.slice(prefix.length)]=true;
+                  }
+                  var rows=[];
+                  Object.keys(indexes).sort().forEach(function(k){
+                      var parts=k.split('.');if(parts.length!==3)return;
+                      var port=parts[1],ls=num(values[local+'2.'+port]),rs=num(values[remote+'6.'+k]),cs=num(values[remote+'4.'+k]);
+                      rows.push({local_port_number:Number(port),local_port_id_subtype:ls,local_port_id:text(values[local+'3.'+port]),
+                          local_port_mac:ls===3?mac(values[local+'3.'+port]):null,local_port_description:text(values[local+'4.'+port]),
+                          remote_system_name:text(values[remote+'9.'+k]),remote_port_id_subtype:rs,remote_port_id:rs===3?null:text(values[remote+'7.'+k]),
+                          remote_port_mac:rs===3?mac(values[remote+'7.'+k]):null,remote_port_description:text(values[remote+'8.'+k]),
+                          remote_chassis_mac:cs===4?mac(values[remote+'5.'+k]):null});
+                  });
+                  var result=JSON.stringify({schema_version:1,table:'lldp_neighbors',coverage:rows.length?'observed_rows':'no_neighbors_not_proof_of_absence',row_count:rows.length,rows:rows});
+                  if(result.length>20000)throw 'LLDP snapshot exceeds safe text limit; split collection. No partial snapshot stored.';
+                  return result;
+      macros:
+        - macro: '{$STD.SNMP.LLDP.INTERVAL}'
+          value: 5m
+    - uuid: 3eb9206af95141659a06bf3b94857a0d
+      template: MikroTik Bridge VLAN Inventory by HTTP
+      name: MikroTik Bridge VLAN Inventory by HTTP
+      description: Optional RouterOS 7 read-only REST collection for bridge VLAN filtering. Configure URL, user and secret password host macros. Reads bridge, bridge port and bridge VLAN tables; SNMP interface inventory should already exist.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 4d473bb70ba041db95eab3ba98312c0b
+          name: 'MikroTik inventory: bridge VLAN memberships (JSON)'
+          type: SCRIPT
+          key: mikrotik.inventory.bridge-vlans.json
+          delay: 15m
+          history: 1d
+          value_type: TEXT
+          trends: '0'
+          parameters:
+            - name: url
+              value: '{$ROS.INVENTORY.URL}'
+            - name: user
+              value: '{$ROS.INVENTORY.USER}'
+            - name: password
+              value: '{$ROS.INVENTORY.PASSWORD}'
+          params: |
+            var p=JSON.parse(value);
+            if(!p.url||!p.user||!p.password)throw 'Set ROS.INVENTORY.URL, USER and PASSWORD host macros for read-only RouterOS REST collection.';
+            if(!/^https:\/\//i.test(p.url))throw 'RouterOS inventory URL must use HTTPS.';
+            var base=p.url.replace(/\/+$/,''),request=new HttpRequest();
+            request.setHttpAuth(HTTPAUTH_BASIC,p.user,p.password);
+            function get(path){var body=request.get(base+path);if(request.getStatus()!==200)throw 'RouterOS REST '+path+' returned HTTP '+request.getStatus();var rows=JSON.parse(body);if(!Array.isArray(rows))throw 'RouterOS REST '+path+' did not return a table';return rows;}
+            var bridges=get('/interface/bridge'),ports=get('/interface/bridge/port'),vlans=get('/interface/bridge/vlan');
+            function yes(v){return v===true||v==='true'||v==='yes';}
+            function list(v){return Array.isArray(v)?v.map(String):String(v||'').split(',').map(function(x){return x.trim();}).filter(function(x){return !!x;});}
+            function ids(v){var out=[];list(v).forEach(function(x){var a=x.split('-'),lo=Number(a[0]),hi=a.length===1?lo:Number(a[1]);if(a.length>2||lo<1||hi>4094||lo>hi||lo%1||hi%1)throw 'Invalid RouterOS VLAN range';for(var n=lo;n<=hi;n++)if(out.indexOf(n)<0)out.push(n);});return out;}
+            var active={},byPort={},warnings=[];
+            bridges.forEach(function(b){if(yes(b['vlan-filtering'])&&!yes(b.disabled))active[b.name]=true;});
+            function port(bridge,name){var key=bridge+'|'+name;if(!byPort[key])byPort[key]={interface:name,bridge_interface:bridge,pvid:null,tagged_vlans:[],untagged_vlan:null,untagged_candidates:[],vlans:[],membership_complete:true};return byPort[key];}
+            ports.forEach(function(r){if(!active[r.bridge]||yes(r.disabled))return;var row=port(r.bridge,r.interface);var v=Number(r.pvid);row.pvid=v>=1&&v<=4094?v:null;});
+            vlans.forEach(function(r){
+                if(!active[r.bridge]||yes(r.disabled))return;
+                var vids=ids(r['vlan-ids']);
+                var current=r['current-tagged']!==undefined&&r['current-untagged']!==undefined;
+                var tagged=list(current?r['current-tagged']:r.tagged),untagged=list(current?r['current-untagged']:r.untagged);
+                tagged.concat(untagged).forEach(function(name){var row=port(r.bridge,name);if(!current)row.membership_complete=false;vids.forEach(function(vid){if(!row.vlans.some(function(v){return v.vid===vid;}))row.vlans.push({vid:vid,name:'VLAN '+vid});});});
+                tagged.forEach(function(name){var row=port(r.bridge,name);vids.forEach(function(vid){if(row.tagged_vlans.indexOf(vid)<0)row.tagged_vlans.push(vid);});});
+                untagged.forEach(function(name){var row=port(r.bridge,name);vids.forEach(function(vid){if(row.untagged_candidates.indexOf(vid)<0)row.untagged_candidates.push(vid);});});
+            });
+            var rows=Object.keys(byPort).sort().map(function(key){var row=byPort[key];row.tagged_vlans.sort(function(a,b){return a-b;});if(row.untagged_candidates.length===1)row.untagged_vlan=row.untagged_candidates[0];else if(row.untagged_candidates.length>1){row.membership_complete=false;warnings.push('multiple_untagged:'+key);}delete row.untagged_candidates;return row;});
+            var json=JSON.stringify({schema_version:1,table:'bridge_vlan_membership',source:'RouterOS REST bridge VLAN filtering',coverage:rows.length?'observed_rows':'no_enabled_bridge_vlan_filtering_or_ports',row_count:rows.length,rows:rows,warnings:warnings});
+            if(json.length>20000)throw 'Bridge VLAN snapshot too large; split collection. No partial snapshot stored.';
+            return json;
+      macros:
+        - macro: '{$ROS.INVENTORY.URL}'
+          value: 'https://router.example/rest'
+        - macro: '{$ROS.INVENTORY.USER}'
+          value: ''
+        - macro: '{$ROS.INVENTORY.PASSWORD}'
+          type: SECRET_TEXT
+          value: ''

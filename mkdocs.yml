@@ -1,7 +1,4 @@
-site_name: nbxSync
-site_url: https://nbxsync.com/
-repo_name: OpensourceICTSolutions/nbxsync
-repo_url: https://github.com/OpensourceICTSolutions/nbxsync
+site_name: NetBox Zabbix Connector
 extra_css:
   - assets/styles/extra.css
 
@@ -37,10 +34,23 @@ theme:
         name: Switch to Light Mode
 plugins:
   - search:
-      lang: en
+      lang: [en, ru, uk]
 
 nav:
   - Home: index.md
+  - User manual: user_manual.md
+  - Upgrade and workers: upgrade.md
+  - Bulk synchronization: bulk_synchronization.md
+  - Русский:
+      - Руководство: ru/user_manual.md
+      - Установка: ru/installation.md
+      - Обновление: ru/upgrade.md
+      - Массовая синхронизация: ru/bulk_synchronization.md
+  - Українська:
+      - Посібник: uk/user_manual.md
+      - Встановлення: uk/installation.md
+      - Оновлення: uk/upgrade.md
+      - Масова синхронізація: uk/bulk_synchronization.md
   - Philosophy: philosophy.md
   - Installation: installation.md
   - Configuration: configuration.md

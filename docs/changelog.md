@@ -39,7 +39,7 @@ None
 - Fixed bug where the 'Zabbix Sync Hosts job' tried to sync ZabbixConfigurationGroups, only to run into an exception ([#38])
 - Fixed bug where the object assignment field weren't visible on the Zabbix Macro assignment and Zabbix Host Interface forms, due to translation issues and how this was handled ([#39])
 - The lat/long fields on Host Inventory had a strict limit of 16 characters. Whilst correct, this restricted the use of jinja2 syntax. So, this limit has been lifted to 30 characters, which should be sufficient ([#35])
-- `api/plugins/nbxsync/zabbixhostinterface/` returned an error when a ZabbixConfigurationGroup has a ZabbixHostInterface assigned; not anymore
+- `api/plugins/netbox_zabbix_connector/zabbixhostinterface/` returned an error when a ZabbixConfigurationGroup has a ZabbixHostInterface assigned; not anymore
 - Fixed an issue where only 1 default and 1 non-default Host interface of the same type could be configured (it should be possible to assign multiple non-default interfaces) ([#40])
 - Fixed issue where the 'search' API call toward Zabbix was used, whilst 'filter' should be used ([#46])
 - Fixed issue where the 'display string' of an object was used, and not the 'name' field. This results in unexpected behaviour when asset tags are configured on devices ([#47])
@@ -58,7 +58,7 @@ None
 - Implemented a new API endpoint to trigger the synchronization of a device/vm/vdc to Zabbix
   > Initiating a synchronization is done by POSTing against this endpoint, with the `obj_type` and `obj_id` as data. The `obj_id` is the ID of the `obj_type` that should be synchronized.
   > 
-  > For example: `curl -X POST -H "Authorization: Bearer <netbox token>" -H "Content-Type: application/json" -H "Accept: application/json; indent=4" http://<netbox>>/api/plugins/nbxsync/zabbixsync/ --data '{"obj_type": "device", "obj_id": 1}'`
+  > For example: `curl -X POST -H "Authorization: Bearer <netbox token>" -H "Content-Type: application/json" -H "Accept: application/json; indent=4" http://<netbox>>/api/plugins/netbox_zabbix_connector/zabbixsync/ --data '{"obj_type": "device", "obj_id": 1}'`
   Possible obj_types: `device`, `virtualmachine`, `virtualdevicecontext`
 - Implemented logic to handle the addition of new default Zabbix Host interfaces / changes of Zabbix Host Interfaces ([#57])
 - Added support for the 'Max Repetition' field on SNMP Host Interfaces (customer request)

@@ -15,7 +15,7 @@ DATABASE = {
 }
 
 PLUGINS = [
-    'nbxsync',
+    'netbox_zabbix_connector',
 ]
 
 REDIS = {

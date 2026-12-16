@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.build-tools/
+build/
+dist/
+release/
+release-*/
+*.log
+deploy_bundle.tar.gz
+.env
+.env.*
+*.pem
+*.key

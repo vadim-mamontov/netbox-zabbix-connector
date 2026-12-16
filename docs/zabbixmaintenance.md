@@ -1,10 +1,10 @@
 # Zabbix Maintenance
 
-nbxSync allows you to define Zabbix maintenance windows directly in NetBox and synchronize them to Zabbix. Maintenance windows suppress alerting and, optionally, data collection for a specified set of hosts or host groups during a defined time range.
+NetBoxZabbixConnector allows you to define Zabbix maintenance windows directly in NetBox and synchronize them to Zabbix. Maintenance windows suppress alerting and, optionally, data collection for a specified set of hosts or host groups during a defined time range.
 
 ## Overview
 
-A maintenance window in nbxSync is built from four related objects:
+A maintenance window in NetBoxZabbixConnector is built from four related objects:
 | Object                              | Description                                                                                                                                            |
 |-------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ZabbixMaintenance`                 | The maintenance window itself: its name, active date range, type, and which Zabbix server it belongs to. This replicates the Zabbix Frontend basically |
@@ -20,7 +20,8 @@ This is the top-level object. Navigate to `Zabbix` → `Zabbix Maintenance` in t
 
 | Field              | Type       | Description                                                                                       |
 |--------------------|------------|---------------------------------------------------------------------------------------------------|
-| `name`             | String     | Name of the maintenance window. Must be unique per Zabbix Server                                  |
+| 
+ame`             | String     | Name of the maintenance window. Must be unique per Zabbix Server                                  |
 | `zabbixserver`     | ForeignKey | The Zabbix Server this maintenance window belongs to                                              |
 | `active_since`     | DateTime   | The date and time *from* when the maintenance window is active                                    |
 | `active_till`      | DateTime   | The date and time *until* when the maintenance window is active                                   |
@@ -189,7 +190,7 @@ When a `ZabbixMaintenance` object is **deleted** from NetBox, a `deletemaintenan
 
 ## Automatic maintenance windows
 
-nbxSync can create maintenance windows automatically when a device or VM's NetBox status maps to the `enabled_in_maintenance` action in `statusmapping`. This happens during a host sync, not as a separate operation.
+NetBoxZabbixConnector can create maintenance windows automatically when a device or VM's NetBox status maps to the `enabled_in_maintenance` action in `statusmapping`. This happens during a host sync, not as a separate operation.
 
 When a host sync runs and the status mapping resolves to `enabled_in_maintenance`, the sync engine checks whether an automatically created maintenance window already exists for that host. If not, it creates one:
 

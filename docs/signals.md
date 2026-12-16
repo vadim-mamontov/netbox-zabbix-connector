@@ -1,10 +1,10 @@
 # Signals & Background Jobs
 
-nbxSync uses Django signals to detect changes in NetBox and automatically dispatch background jobs via RQ (Redis Queue). No synchronization happens synchronously during a request — all Zabbix API calls run in a worker process.
+NetBoxZabbixConnector uses Django signals to detect changes in NetBox and automatically dispatch background jobs via RQ (Redis Queue). No synchronization happens synchronously during a request — all Zabbix API calls run in a worker process.
 
 ## Device / VM deletion
 
-When a Device or VirtualMachine is deleted in NetBox, a `pre_delete` signal fires synchronously and immediately removes all associated nbxSync records from the NetBox database:
+When a Device or VirtualMachine is deleted in NetBox, a `pre_delete` signal fires synchronously and immediately removes all associated NetBoxZabbixConnector records from the NetBox database:
 
 - `ZabbixHostInventory`
 - `ZabbixHostInterface`

@@ -50,7 +50,7 @@ When adding an assignment, you can:
 ### Step 3b: Configure a Host Interface
 
 !!! note "When is an interface required?"
-    Whether an interface is required depends on the templates assigned to the host. nbxSync inspects the item types on each template during the template sync (Step 2) and stores the interface requirements on each `ZabbixTemplate` record. 
+    Whether an interface is required depends on the templates assigned to the host. NetBoxZabbixConnector inspects the item types on each template during the template sync (Step 2) and stores the interface requirements on each `ZabbixTemplate` record. 
     A host interface is **not** required if all assigned templates consist entirely of items that need no interface (e.g. HTTP agent, Script, Calculated, Dependent). 
     In practice, most templates require at least an Agent or SNMP interface. If the Sync button does not work on a device, check that the required interface type matches what the assigned templates expect.
 
@@ -103,9 +103,9 @@ The `Zabbix Sync Hosts job` runs automatically at the interval configured by `ba
 
 ### REST API
 
-A sync can be triggered programmatically via the nbxSync API endpoint:
+A sync can be triggered programmatically via the NetBoxZabbixConnector API endpoint:
 ```
-POST /api/plugins/nbxsync/zabbixsync/
+POST /api/plugins/netbox_zabbix_connector/zabbixsync/
 ```
 
 The request body must include `obj_type` and `obj_id`:
@@ -113,11 +113,11 @@ The request body must include `obj_type` and `obj_id`:
 curl -X POST \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  http://<netbox>/api/plugins/nbxsync/zabbixsync/ \
+  http://<netbox>/api/plugins/netbox_zabbix_connector/zabbixsync/ \
   --data '{"obj_type": "device", "obj_id": 1}'
 ```
 
 Valid `obj_type` values: `device`, `virtualmachine`, `virtualdevicecontext`.
 
 The response is HTTP 202 with `{"count": 1, "results": [{"scheduled": true}]}`.
-The endpoint requires a valid NetBox authentication token but no special nbxSync permissions beyond basic API access.
+The endpoint requires a valid NetBox authentication token but no special NetBoxZabbixConnector permissions beyond basic API access.

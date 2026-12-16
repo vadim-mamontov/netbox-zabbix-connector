@@ -1,0 +1,38 @@
+
+{% load i18n %}
+{% load static %}
+
+{% block content %}
+    <div id="allowedip-container">
+        {% for val in widget.value %}
+            <div class="row mb-3">
+                <div class="col">
+                    <div class="d-flex">
+                        <input type="text"
+                               name="{{ widget.name }}"
+                               value="{{ val }}"
+                               class="form-control"
+                               placeholder="{% translate 'IP Address' %}">
+                        <button type="button"
+                                title="{% translate 'Remove' %}"
+                                class="btn btn-outline-danger ms-1 remove-allowedip">
+                            <i class="mdi mdi-minus-circle"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <button type="button"
+            id="add-allowedip"
+            data-field-name="{{ widget.name }}"
+            data-ip-label="{% translate 'IP Address' %}"
+            data-remove-label="{% translate 'Remove' %}"
+            title="{% trans "Add IP" %}"
+            class="btn">
+        <i class="mdi mdi-plus"></i>
+    </button>
+{% endblock %}
+{% block javascript %}
+    <script src="{% static 'netbox_zabbix_connector/js/multi-ip-widget.js' %}" defer></script>
+{% endblock %}

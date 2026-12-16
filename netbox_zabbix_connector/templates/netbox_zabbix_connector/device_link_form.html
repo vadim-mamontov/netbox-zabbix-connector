@@ -1,0 +1,288 @@
+
+{% load i18n %}
+<div class="row">
+    <div class="col col-md-12">
+        {% if link %}
+            <div class="card mb-3">
+                <h2 class="card-header">{% translate "Current Zabbix host link" %}</h2>
+                <div class="card-body">
+                    <p><strong>{% translate "Server:" %}</strong> {{ link.zabbixserver.name }}</p>
+                    <p><strong>{% translate "Host:" %}</strong> {{ link.name|default:link.host }} <span class="text-muted">({{ link.hostid }})</span></p>
+                    <p><strong>{% translate "Zabbix host check:" %}</strong> {{ link.remote_status }}</p>
+                    {% with children=dependent_host_links %}
+                        {% if children %}
+                            <h3>{% translate "Dependent ICMP hosts" %}</h3>
+                            <ul>{% for child in children %}<li>{{ child.name|default:child.host }} ({{ child.hostid }}) — {{ child.remote_status }}</li>{% endfor %}</ul>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        {% endif %}
+        <div class="card">
+            <h2 class="card-header">{% blocktranslate with value0=device.name %}Link {{ value0 }} to Zabbix{% endblocktranslate %}</h2>
+            {% if error %}<div class="alert alert-danger m-3">{{ error }}</div>{% endif %}
+            <div class="card-body">
+                <form method="get" class="row g-2 align-items-end">
+                    <input type="hidden" name="link" value="1">
+                    <input type="hidden" name="q" value="{{ query }}"><input type="hidden" name="mode" id="server-mode" value="{{ selection_mode }}">
+                    <div class="col-md-8">
+                        <label class="form-label" for="server">{% translate "Zabbix server" %}</label>
+                        <select class="form-select" id="server" name="server" required>
+                            <option value="">{% translate "Select a server" %}</option>
+                            {% for item in servers %}<option value="{{ item.pk }}" {% if selected_server.pk == item.pk %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4"><button class="btn btn-outline-primary" type="submit">{% translate "Use Server" %}</button></div>
+                </form>
+            </div>
+            {% if selected_server %}
+                <div class="card-body border rounded m-3">
+                    <fieldset>
+                        <legend class="h3">{% translate "Choose what to do" %}</legend>
+                        <div class="d-flex gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="link_mode" id="mode-link" value="link" {% if selection_mode == 'link' %}checked{% endif %} onchange="setZabbixLinkMode()">
+                                <label class="form-check-label" for="mode-link">{% if link %}{% translate "Edit link to zabbix" %}{% else %}{% translate "Link to an existing device" %}{% endif %}</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="link_mode" id="mode-create" value="create" {% if selection_mode == 'create' %}checked{% endif %} onchange="setZabbixLinkMode()">
+                                <label class="form-check-label" for="mode-create">{% if link %}{% translate "Create a new zabbix host and change link to it" %}{% else %}{% translate "Create a new Zabbix host" %}{% endif %}</label>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                </div>
+                <div id="existing-host-section" class="card-body border rounded m-3" {% if selection_mode != 'link' %}hidden{% endif %}>
+                    <h3>{% if link %}{% translate "Edit link to zabbix" %}{% else %}{% translate "Link to an existing device" %}{% endif %}</h3>
+                    <form id="host-search-form" class="row g-2 align-items-end mb-3" data-url="{% url 'plugins:netbox_zabbix_connector:device_link' pk=device.pk %}">
+                        <input type="hidden" name="link" value="1">
+                        <input type="hidden" name="server" value="{{ selected_server.pk }}">
+                        <div class="col-md-6"><label class="form-label" for="q">{% translate "Host search" %}</label><input class="form-control" id="q" name="q" value="{{ query }}" placeholder="{% translate 'Search host name' %}"></div>
+                        <div class="col-md-2"><label class="form-label" for="tag">{% translate "Tag name" %}</label><input class="form-control" id="tag" name="tag" value="{{ tag_name }}" placeholder="{% translate 'Optional' %}"></div>
+                        <div class="col-md-2"><label class="form-label" for="tag_value">{% translate "Tag value" %}</label><input class="form-control" id="tag_value" name="tag_value" value="{{ tag_value }}" placeholder="{% translate 'Optional' %}"></div>
+                        
+                    </form>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="{% if link %}modify{% else %}link{% endif %}"><input type="hidden" name="server" value="{{ selected_server.pk }}">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-8"><label class="form-label" for="hostid">{% translate "Zabbix host" %}</label><select class="form-select" id="hostid" name="hostid" required>
+                                    {% for host in hosts %}<option value="{{ host.hostid }}" {% if link.hostid == host.hostid or not link and forloop.first %}selected{% endif %}>{{ host.name|default:host.host }} — {{ host.host }}</option>{% endfor %}
+                                </select><small class="text-muted">{% translate "Showing up to 100 matching hosts." %}</small></div>
+
+                            </div>
+                            <div class="mt-3 border rounded p-3">
+                                <label class="form-label" for="dependent-search">{% translate "Find dependent ICMP hosts" %}</label>
+                                <input class="form-control mb-2" id="dependent-search" type="search" value="{{ query }}" placeholder="{% translate 'Search Zabbix hosts by name' %}" autocomplete="off">
+                                <label class="form-label" for="dependent-hostids">{% translate "Dependent ICMP hosts" %}</label>
+                                <select class="form-select" id="dependent-hostids" name="dependent_hostids" multiple>
+                                    {% for host in icmp_choices %}<option value="{{ host.hostid }}" {% if host.hostid in icmp_selected_ids %}selected{% endif %}>{{ host.name|default:host.host }} — {{ host.host }}</option>{% endfor %}
+                                </select>
+                                <small class="text-muted">{% translate "Select hosts monitored by ICMP. Remove a selection to unlink it; the Zabbix host will be kept." %}</small>
+                                {% if link %}<label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="delete_removed_dependents" value="1"> {% translate "Delete removed dependent hosts from Zabbix" %}</label>{% endif %}
+                                <div id="dependent-search-status" role="status" aria-live="polite"></div>
+                                {% if interfaces %}<div class="mt-3 border rounded p-3">
+                                    <label class="form-check"><input class="form-check-input" type="checkbox" name="create_link_icmp" id="create-link-icmp" value="1"> {% translate "Create new dependent ICMP hosts for selected interfaces" %}</label>
+                                    <label class="form-label mt-2" for="link-icmp-interfaces">{% translate "Device interfaces and IP addresses" %}</label>
+                                    <select class="form-select" id="link-icmp-interfaces" name="link_icmp_interfaces" multiple>{% for item in interfaces %}<option value="{{ item.key }}">{{ item.interface.name }} — {{ item.address }}</option>{% endfor %}</select>
+                                    <small class="text-muted">{% translate "New hosts use the ICMP Ping template and inherit the main host's groups." %}</small>
+                                </div>{% endif %}
+                            </div>
+                            {% if can_edit_assignments %}
+                            <div class="border rounded p-3 mt-3">
+                                <label class="form-check"><input class="form-check-input" type="checkbox" id="edit-assignments" name="edit_assignments" value="1"> {% translate "Update the currently linked host's groups and templates" %}</label>
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-6"><label for="edit-hostgroups" class="form-label">{% translate "Host groups" %}</label><select id="edit-hostgroups" name="edit_hostgroups" class="form-select" multiple disabled>{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.groupid in edit_group_ids %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></div>
+                                    <div class="col-md-6"><label for="edit-templates" class="form-label">{% translate "Templates" %}</label><select id="edit-templates" name="edit_templates" class="form-select" multiple disabled>{% for template in templates %}<option value="{{ template.templateid }}" {% if template.templateid in edit_template_ids %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select></div>
+                                </div>
+                                <small class="text-muted">{% translate "Selections are loaded from Zabbix. Removed templates are unlinked without clearing their collected items. Applies to the current main host; dependent hosts keep their assignments." %}</small>
+                            </div>
+                            {% endif %}
+                            <div class="d-flex gap-2 mt-3"><button id="save-host-link" class="btn btn-primary" type="submit" {% if not hosts %}disabled{% endif %}>{% if link %}{% translate "Save Link" %}{% else %}{% translate "Create Link" %}{% endif %}</button> <a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/zabbix/">{% translate "Cancel" %}</a></div>
+                        </form>
+                    <div id="host-search-status" role="status" aria-live="polite" class="mt-2">{% if not hosts %}{% translate "No matching Zabbix hosts were found." %}{% endif %}</div>
+                </div>
+                <div id="create-host-section" class="card-body border rounded m-3" {% if selection_mode != 'create' %}hidden{% endif %}>
+                    <h3>{% translate "Create a new Zabbix host" %}</h3>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="create_host"><input type="hidden" name="server" value="{{ selected_server.pk }}">
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label" for="hostname">{% translate "Hostname" %}</label><input class="form-control" id="hostname" name="host" value="{{ device.name|slugify }}" required></div>
+                            <div class="col-md-6"><label class="form-label" for="display_name">{% translate "Visible name" %}</label><input class="form-control" id="display_name" name="name" value="{{ device.name }}"></div>
+                            <div class="col-md-5"><label class="form-label" for="ip">{% translate "Primary interface IP" %}</label><select class="form-select" id="ip" name="ip"><option value="">{% translate "No interface" %}</option>{% for item in interfaces %}<option value="{{ item.address }}" {% if item.is_primary %}selected{% endif %}>{{ item.interface.name }} — {{ item.address }}{% if item.is_primary %} {% translate "(primary)" %}{% endif %}</option>{% endfor %}</select></div>
+                            <div class="col-md-2"><label class="form-label" for="agent_port">{% translate "Port" %}</label><input class="form-control" id="agent_port" name="agent_port" value="10050"></div>
+                            <div class="col-md-5"><label class="form-label" for="interface_type">{% translate "Agent type" %}</label><select class="form-select" id="interface_type" name="interface_type"><option value="1">{% translate "Zabbix agent" %}</option><option value="2">{% translate "SNMP" %}</option><option value="3">{% translate "IPMI" %}</option><option value="4">{% translate "JMX" %}</option></select></div>
+                            {% include 'netbox_zabbix_connector/agent_settings.html' %}
+                            <div class="col-md-6"><label class="form-label" for="hostgroups">{% translate "Host groups" %}</label><select class="form-select" id="hostgroups" name="hostgroups" multiple required size="5">{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.name == 'Linux servers' %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></div>
+                            <div class="col-md-6"><label class="form-label" for="templates">{% translate "Templates" %}</label><select class="form-select" id="templates" name="templates" multiple size="5">{% for template in templates %}<option value="{{ template.templateid }}" {% if template.name == 'Linux by Zabbix agent' %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select></div>
+                            {% if interfaces %}<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="create_icmp" value="1" id="create_icmp"><label class="form-check-label" for="create_icmp">{% translate "Also create dependent ICMP hosts for selected interfaces" %}</label></div><select class="form-select mt-2" name="icmp_interfaces" multiple size="4">{% for item in interfaces %}<option value="{{ item.key }}">{{ item.interface.name }} — {{ item.address }}</option>{% endfor %}</select></div>{% endif %}
+                            <div class="col-12"><a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/interfaces/" target="_blank" rel="noopener">{% translate "Add or manage device interfaces and IP addresses" %}</a> <button class="btn btn-success" type="submit">{% translate "Create Host and Link" %}</button> <a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/zabbix/">{% translate "Cancel" %}</a></div>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <script>
+        (() => {
+            const checkbox = document.getElementById('edit-assignments');
+            if (!checkbox) return;
+            function updateAssignmentControls() {
+                for (const id of ['edit-hostgroups', 'edit-templates']) {
+                    const select = document.getElementById(id);
+                    if (!select) continue;
+                    select.disabled = !checkbox.checked;
+                    if (select.tomselect) {
+                        checkbox.checked ? select.tomselect.enable() : select.tomselect.disable();
+                    }
+                }
+            }
+            checkbox.addEventListener('change', updateAssignmentControls);
+            updateAssignmentControls();
+            document.addEventListener('DOMContentLoaded', updateAssignmentControls, {once:true});
+        })();
+
+        function setZabbixLinkMode() {
+            const mode = document.querySelector('input[name="link_mode"]:checked')?.value;
+            document.getElementById('server-mode').value = mode;
+            document.getElementById('existing-host-section').hidden = mode !== 'link';
+            document.getElementById('create-host-section').hidden = mode !== 'create';
+        }
+        (() => {
+            const input = document.getElementById('dependent-search');
+            if (!input) return;
+            const select = document.getElementById('dependent-hostids');
+            const mainSelect = document.getElementById('hostid');
+            function excludeMain() {
+                const main = mainSelect.value;
+                if (select.tomselect) {
+                    select.tomselect.removeItem(main, true);
+                    select.tomselect.removeOption(main);
+                    select.tomselect.refreshOptions(false);
+                } else {
+                    [...select.options].filter(option => option.value === main).forEach(option => option.remove());
+                }
+            }
+            select.form.addEventListener('submit', event => {
+                if (select.form.elements.delete_removed_dependents?.checked && !confirm('{% translate "Delete the dependent hosts removed from this selection from Zabbix? This cannot be undone." as js_text %}{{ js_text|escapejs }}')) event.preventDefault();
+            });
+            const status = document.getElementById('dependent-search-status');
+            const form = document.getElementById('host-search-form');
+            let timer, controller, generation = 0;
+            async function search() {
+                const current = ++generation;
+                controller?.abort();
+                controller = new AbortController();
+                const params = new URLSearchParams(new FormData(form));
+                params.set('host_search', '1'); params.set('q', input.value);
+                status.textContent = '{% translate "Searching…" as js_text %}{{ js_text|escapejs }}';
+                try {
+                    const response = await fetch(form.dataset.url + '?' + params, {signal:controller.signal});
+                    const data = await response.json();
+                    if (current !== generation) return;
+                    if (!response.ok) throw new Error(data.error || '{% translate "Search failed." as js_text %}{{ js_text|escapejs }}');
+                    const main = document.getElementById('hostid').value;
+                    const hosts = data.hosts.filter(host => String(host.hostid) !== main);
+                    if (select.tomselect) {
+                        const control = select.tomselect;
+                        const selected = control.items.filter(value => value !== main);
+                        const keep = selected.map(value => ({...control.options[value]}));
+                        control.clear(true); control.clearOptions();
+                        control.addOptions([...keep, ...hosts.map(host => ({value:String(host.hostid), text:(host.name || host.host) + ' — ' + host.host}))]);
+                        control.setValue(selected, true); control.refreshOptions(false);
+                    } else {
+                        const selected = [...select.selectedOptions].filter(option => option.value !== main).map(option => new Option(option.text, option.value, true, true));
+                        const ids = new Set(selected.map(option => option.value));
+                        select.replaceChildren(...selected, ...hosts.filter(host => !ids.has(String(host.hostid))).map(host => new Option((host.name || host.host) + ' — ' + host.host, host.hostid)));
+                    }
+                    status.textContent = hosts.length + '{% translate " matching hosts. Current selections are retained." as suffix_text %}{{ suffix_text|escapejs }}';
+                } catch(error) {
+                    if (error.name !== 'AbortError' && current === generation) status.textContent = error.message;
+                }
+            }
+            mainSelect.addEventListener('change', () => { excludeMain(); clearTimeout(timer); search(); });
+            excludeMain();
+            input.addEventListener('input', () => {++generation; controller?.abort(); clearTimeout(timer); timer=setTimeout(search,300);});
+            input.addEventListener('keydown', event => {if(event.key === 'Enter'){event.preventDefault(); clearTimeout(timer); search();}});
+        })();
+        (() => {
+            const type = document.getElementById('interface_type');
+            if (!type) return;
+            const port = document.getElementById('agent_port');
+            const defaults = {'1':'10050', '2':'161', '3':'623', '4':'12345'};
+            let previousType = type.value;
+            function toggle(id, visible) {
+                const el = document.getElementById(id);
+                el.hidden = !visible;
+            }
+            function updateAgent() {
+                if (type.value !== previousType && (!port.value || port.value === defaults[previousType])) port.value = defaults[type.value];
+                previousType = type.value;
+                document.querySelectorAll('[data-agent]').forEach(el => {
+                    el.hidden = el.dataset.agent !== type.value;
+                    el.querySelectorAll('input,select').forEach(input => input.disabled = el.hidden);
+                });
+                const version = document.getElementById('snmp_version').value;
+                const level = document.getElementById('snmp_securitylevel').value;
+                toggle('snmp-community', version !== '3');
+                toggle('snmp-v3', version === '3');
+                toggle('snmp-auth', level !== '0');
+                toggle('snmp-priv', level === '2');
+                toggle('snmp-repetitions', version !== '1');
+                const connect = document.getElementById('tls_connect').value;
+                const accepts = [...document.querySelectorAll('[name="tls_accept"]:checked')].map(el => el.value);
+                toggle('agent-psk', connect === '2' || accepts.includes('2'));
+                toggle('agent-cert', connect === '4' || accepts.includes('4'));
+            }
+            type.form.addEventListener('change', updateAgent);
+            updateAgent();
+        })();
+        (() => {
+            const form = document.getElementById('host-search-form');
+            if (!form) return;
+            const select = document.getElementById('hostid');
+            const button = document.getElementById('save-host-link');
+            const status = document.getElementById('host-search-status');
+            let timer, controller, generation = 0;
+            async function search() {
+                const current = ++generation;
+                controller?.abort();
+                controller = new AbortController();
+                const params = new URLSearchParams(new FormData(form));
+                params.set('host_search', '1');
+                button.disabled = true;
+                status.textContent = '{% translate "Searching…" as js_text %}{{ js_text|escapejs }}';
+                try {
+                    const response = await fetch(form.dataset.url + '?' + params, {signal: controller.signal});
+                    const data = await response.json();
+                    if (current !== generation) return;
+                    if (!response.ok) throw new Error(data.error || '{% translate "Search failed." as js_text %}{{ js_text|escapejs }}');
+                    const previous = select.value;
+                    const options = data.hosts.map(host => ({value: String(host.hostid), text: (host.name || host.host) + ' — ' + host.host}));
+                    const selected = options.some(option => option.value === previous) ? previous : (options[0]?.value || '');
+                    if (select.tomselect) {
+                        const control = select.tomselect;
+                        control.clear(true);
+                        control.clearOptions();
+                        control.addOptions(options);
+                        control.setValue(selected, true);
+                        control.refreshOptions(false);
+                    } else {
+                        select.replaceChildren(...options.map(option => new Option(option.text, option.value)));
+                        select.value = selected;
+                    }
+                    select.dispatchEvent(new Event('change', {bubbles:true}));
+                    button.disabled = !data.hosts.length;
+                    status.textContent = data.hosts.length ? data.hosts.length + '{% translate " matching hosts." as suffix_text %}{{ suffix_text|escapejs }}' : '{% translate "No matching Zabbix hosts were found." as js_text %}{{ js_text|escapejs }}';
+                } catch (error) {
+                    if (error.name !== 'AbortError' && current === generation) status.textContent = error.message;
+                }
+            }
+            form.addEventListener('input', () => {
+                ++generation;
+                controller?.abort();
+                button.disabled = true;
+                clearTimeout(timer);
+                timer = setTimeout(search, 300);
+            });
+            form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(timer); search(); });
+        })();
+    </script>
+</div>

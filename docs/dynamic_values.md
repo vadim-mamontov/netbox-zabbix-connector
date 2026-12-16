@@ -66,11 +66,11 @@ Because `ZabbixHostInventory` is assigned directly to a Device, VDC, or VM (neve
 refers to the host itself. This means device attributes like `object.site.name`, `object.rack.name`, or `object.primary_ip` are always available and always resolve to the correct host.
 
 Note that each field has a maximum character length enforced at render time, values that exceed the limit are silently truncated. The `inventory_mode` field controls how Zabbix treats the inventory:
-- `Manual` (the default) means Zabbix only updates inventory via the API, which is how nbxSync writes it. 
-- `Automatic` would cause Zabbix to overwrite inventory fields from item values, which conflicts with nbxSync's writes and should generally be avoided.
+- `Manual` (the default) means Zabbix only updates inventory via the API, which is how NetBoxZabbixConnector writes it. 
+- `Automatic` would cause Zabbix to overwrite inventory fields from item values, which conflicts with NetBoxZabbixConnector's writes and should generally be avoided.
 
 !!! note
     The `inventory_mode` field determines how Zabbix handles the inventory data.
-    - Manual (default) means only nbxSync writes to inventory.
-    - Automatic causes Zabbix to overwrite inventory from item values (this conflicts with nbxSync's writes and is not recommended).
+    - Manual (default) means only NetBoxZabbixConnector writes to inventory.
+    - Automatic causes Zabbix to overwrite inventory from item values (this conflicts with NetBoxZabbixConnector's writes and is not recommended).
     - Disabled turns off inventory entirely for the host.

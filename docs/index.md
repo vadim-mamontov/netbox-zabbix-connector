@@ -1,22 +1,16 @@
-# nbxSync - Netbox ❤️  Zabbix
+# NetBox Zabbix Connector documentation
 
-This plugin integrates [NetBox](https://netbox.dev) with [Zabbix](https://www.zabbix.com/), providing a bridge to synchronize NetBox Devices, Virtual Device Contexts & VMs into Zabbix Hosts and (limited though) vice versa. Through custom models, these Devices, Virtual Device Contexts and VMs can be added to custom hostgroups, macro's can be provisioned with dynamic values (based on jinja2) and templates can be assigned on not only the object itself (so the device/vdc/vm), but can be inherited from Device Types, Manufacturerer, Device Roles and Platform.
+NetBox Zabbix Connector links NetBox devices to Zabbix hosts, supports bulk onboarding in both directions, and imports observed inventory through independent background jobs.
 
-In order to ease operational burden, configuration can be grouped together using Configuration Groups. These groups replicate the templated configuration (such as Zabbix Templates, Zabbix Host Interfaces, Hostgroups, et cetera) to the assigned Devices/VDCs/VMs.
+Start with the [goals, workflow and user manual](user_manual.md). It covers setup, linking, bulk workflows, template selection, inventory reconciliation, primary IP selection, LACP cabling, logs and troubleshooting for release 0.1.19.
 
-## Features
+- [Install on NetBox Docker or Debian venv](installation.md)
+- [Upgrade and configure parallel workers](upgrade.md)
+- [Bulk synchronization reference](bulk_synchronization.md)
 
-- Sync Devices and VMs as Zabbix hosts (and back)
-- Assign and inherit templates
-- Manage macros, host groups, and proxy/proxygroups
-- Safe deletion and change tracking
-- Job-based execution for controlled syncing
-- Hostgroup & Tag values based on Jinja2 templates
-- Supports Configuration Groups to quickly apply a 'set of configuration items' to Devices, VDCs or VMs
+Older inherited reference pages describe nbxSync configuration/assignment features. For the current linked-device inventory behavior, use the user manual.
 
-Built to make NetBox the single source of truth while leveraging Zabbix for monitoring.
-{: .slogan }
+## Languages
 
-## Screenshots
-![Screenshot1](assets/img/screenshot1.png)
-![Screenshot2](assets/img/screenshot2.png)
+- [Русский: руководство, установка и обновление](ru/user_manual.md)
+- [Українська: посібник, встановлення й оновлення](uk/user_manual.md)

@@ -15,7 +15,7 @@ When extending or contributing to this plugin:
 ## Running Tests
 
 ```bash
-python3 manage.py test nbxsync
+python3 manage.py test netbox_zabbix_connector
 ```
 
 ## Project Layout
@@ -111,3 +111,6 @@ The plugin follows predictable naming rules:
 Forms, filtersets, tables and views follow the same naming prefix (e.g., ZabbixTemplateForm, ZabbixTemplateFilterForm, ZabbixTemplateTable, ZabbixTemplateListView, ZabbixTemplateEditView, etc.).
 
 Synchronisation classes mirror the Zabbix entity but end in Sync (e.g., HostSync, HostInterfaceSync, ProxySync, ProxyGroupSync, HostGroupSync).
+## Maintaining translations
+
+Edit `netbox_zabbix_connector/locale/ru/LC_MESSAGES/django.po` or the equivalent `uk` catalog, then run `python contrib/compile_translations.py` before building a wheel. Standard Django `makemessages` / `compilemessages` are also supported when GNU gettext is installed. The plugin uses NetBox's active Django language; do not add middleware that forces a process-wide language. Run the sample-only `contrib/check_i18n.py` through NetBox's manage.py shell to check preference-driven switching. The translated current guides live under `docs/ru` and `docs/uk`; older inherited reference pages remain English.

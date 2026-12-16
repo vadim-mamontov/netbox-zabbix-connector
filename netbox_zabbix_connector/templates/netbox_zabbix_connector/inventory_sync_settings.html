@@ -1,0 +1,32 @@
+{% extends 'base/layout.html' %}
+{% load i18n %}
+
+{% load form_helpers %}
+{% block title %}{% translate "Zabbix inventory sync" %}{% endblock %}
+{% block content %}
+<div class="row"><div class="col-12">
+  <form method="post" class="card">
+    {% csrf_token %}
+    <div class="card-header"><strong>{% translate "Linked device inventory synchronization" %}</strong></div>
+    <div class="card-body">
+      <p>{% translate "Periodically read inventory from every main linked Zabbix host and update its NetBox device. NetBox device names are preserved." %}</p>
+      {% render_form form %}
+      {% if settings.last_run %}<p class="text-muted">{% blocktranslate with value0=settings.last_run %}Last scheduled run: {{ value0 }}{% endblocktranslate %}</p>{% endif %}
+      <hr>
+      <h4>{% translate "Recommended Zabbix templates" %}</h4>
+      <p>{% translate "Use Zabbix host inventory mode" %} <strong>{% translate "Automatic" %}</strong> {% translate "and set the host's SNMP inventory template to collect model/vendor and serial. Inventory sync reads the SNMP snapshot item keys from the attached combined template." %}</p>
+      <ul>
+        <li><a href="https://www.zabbix.com/integrations/cisco_snmp" target="_blank" rel="noopener">{% translate "Cisco IOS by SNMP" %}</a> {% translate "with the attached Cisco Interface Inventory and Cisco BRIDGE FDB templates." %}</li>
+        <li><a href="https://www.zabbix.com/integrations/mikrotik_snmp" target="_blank" rel="noopener">{% translate "MikroTik by SNMP" %}</a> {% translate "with Standard SNMP Interface IPv4 Inventory and the Q-BRIDGE FDB template." %}</li>
+        <li><a href="https://www.zabbix.com/integrations/fortinet" target="_blank" rel="noopener">{% translate "FortiGate by SNMP" %}</a> {% translate "(select the release matching the installed Zabbix server) with the standard interface/IP and FDB inventory templates." %}</li>
+        <li><a href="https://www.zabbix.com/integrations/d-link" target="_blank" rel="noopener">{% translate "D-Link by SNMP" %}</a> {% translate "with the standard interface/IP and Q-BRIDGE FDB templates." %}</li>
+        <li><a href="https://www.zabbix.com/integrations/tp-link" target="_blank" rel="noopener">{% translate "TP-LINK by SNMP" %}</a> {% translate "with the standard interface/IP and Q-BRIDGE FDB templates." %}</li>
+      </ul>
+      <p>{% translate "The attached templates provide IPv4 interface assignments, interface MACs, ARP observations, and switch forwarding tables. FDB entries become NetBox cables only when the learned MAC matches one unique, uncabled interface on another NetBox device. ARP entries are not treated as physical links." %}</p>
+      <p>{% translate "The v2 extended inventory templates add ENTITY-MIB hardware, connector candidates and LAG membership. Replaceable modules and PSUs with vendor/model data become installed modules; other hardware becomes inventory items. Console and directional power connector candidates are marked for physical verification. Attached or unambiguous stack-inferred LAG membership is imported; ambiguous and selected-only membership is skipped." %}</p>
+    </div>
+    <div class="card-footer"><button type="submit" class="btn btn-primary">{% translate "Save" %}</button></div>
+  </form>
+</div></div>
+{% endblock %}
+

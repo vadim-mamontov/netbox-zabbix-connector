@@ -1,0 +1,2439 @@
+# NetBox Zabbix Connector translations.
+msgid ""
+msgstr "Project-Id-Version: NetBox Zabbix Connector 0.1.19\nReport-Msgid-Bugs-To: \nPO-Revision-Date: 2026-12-16 00:00+0200\nLanguage: uk\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid " matching hosts."
+msgstr " — знайдено вузлів."
+
+msgid " matching hosts. Current selections are retained."
+msgstr " — знайдено вузлів. Поточний вибір збережено."
+
+msgid " selected"
+msgstr " — вибрано"
+
+msgid "(none reported)"
+msgstr "(не повідомлено)"
+
+msgid "(primary)"
+msgstr "(основна)"
+
+msgid "(select the release matching the installed Zabbix server) with the standard interface/IP and FDB inventory templates."
+msgstr "(виберіть версію для встановленого сервера Zabbix) зі стандартними шаблонами інтерфейсів/IP та FDB."
+
+msgid "(unknown)"
+msgstr "(невідомо)"
+
+msgid "+ Additional parameters"
+msgstr "+ Додаткові параметри"
+
+msgid ". Review suggested matches and defaults before applying the checked rows."
+msgstr ". Перевірте запропоновані відповідності та значення перед застосуванням позначених рядків."
+
+msgid "0 selected"
+msgstr "Вибрано: 0"
+
+msgid "10050 for Agent"
+msgstr "10050 для агента"
+
+msgid "A DNS name is required when \"Connect via\" is set to DNS."
+msgstr "Для підключення через DNS потрібне DNS-ім’я."
+
+msgid "A Device/VM/Hostgroupgroup can only be assigned to a single object."
+msgstr "Пристрій, ВМ або групу вузлів можна призначити лише одному об’єкту."
+
+msgid "A Hostgroup can only be assigned to a single object."
+msgstr "Групу вузлів можна призначити лише одному об’єкту."
+
+msgid "A Macro can only be assigned to a single object."
+msgstr "Макрос можна призначити лише одному об’єкту."
+
+msgid "A Tag can only be assigned to a single object."
+msgstr "Тег можна призначити лише одному об’єкту."
+
+msgid "A Template can only be assigned to a single object."
+msgstr "Шаблон можна призначити лише одному об’єкту."
+
+msgid "A ZabbixServer can only be assigned to a single object."
+msgstr "Сервер Zabbix можна призначити лише одному об’єкту."
+
+msgid "A hostinterface must always be assigned to a Zabbix Server"
+msgstr "Інтерфейс вузла має бути призначений серверу Zabbix"
+
+msgid "A selected host group is unavailable on this server. Clear the group selection and choose again."
+msgstr "Вибрана група вузлів недоступна на цьому сервері. Очистьте вибір і виберіть групу знову."
+
+msgid "A selected host is missing or inaccessible. Refresh the parameters."
+msgstr "Вибраний вузол відсутній або недоступний. Оновіть параметри."
+
+msgid "A templated Zabbix Hostgroup cannot be assigned to a maintenance window."
+msgstr "Шаблонну групу вузлів Zabbix не можна призначити вікну обслуговування."
+
+msgid "AES128"
+msgstr "AES128"
+
+msgid "AES192"
+msgstr "AES192"
+
+msgid "AES192C"
+msgstr "AES192C"
+
+msgid "AES256"
+msgstr "AES256"
+
+msgid "AES256C"
+msgstr "AES256C"
+
+msgid "Acknowledged"
+msgstr "Підтверджено"
+
+msgid "Active"
+msgstr "Активно"
+
+msgid "Active Proxy configuration"
+msgstr "Налаштування активного проксі"
+
+msgid "Active Since"
+msgstr "Активно з"
+
+msgid "Active Till"
+msgstr "Активно до"
+
+msgid "Active since"
+msgstr "Активно з"
+
+msgid "Active since (range)"
+msgstr "Активно з (діапазон)"
+
+msgid "Active since after"
+msgstr "Початок активності після"
+
+msgid "Active since before"
+msgstr "Початок активності до"
+
+msgid "Active till"
+msgstr "Активно до"
+
+msgid "Active till (range)"
+msgstr "Активно до (діапазон)"
+
+msgid "Active till after"
+msgstr "Завершення активності після"
+
+msgid "Active till before"
+msgstr "Завершення активності до"
+
+msgid "Add"
+msgstr "Додати"
+
+msgid "Add IP"
+msgstr "Додати IP"
+
+msgid "Add or manage device interfaces and IP addresses"
+msgstr "Додати або змінити інтерфейси та IP-адреси пристрою"
+
+msgid "Address"
+msgstr "Адреса"
+
+msgid "Address A"
+msgstr "Адреса A"
+
+msgid "Address B"
+msgstr "Адреса B"
+
+msgid "Address C"
+msgstr "Адреса C"
+
+msgid "Address must be specified when Operating Mode is set to Passive"
+msgstr "Адреса e"
+
+msgid "Admin"
+msgstr "Адміністратор"
+
+msgid "Agent"
+msgstr "Агент"
+
+msgid "Agent Details"
+msgstr "Параметри агента"
+
+msgid "Agent type"
+msgstr "Тип агента"
+
+msgid "Alias"
+msgstr "Псевдонім"
+
+msgid "All"
+msgstr "Усі"
+
+msgid "Allowed Address"
+msgstr "Дозволена адреса"
+
+msgid "Also create dependent ICMP hosts for selected interfaces"
+msgstr "Також створити залежні ICMP-вузли для вибраних інтерфейсів"
+
+msgid "Ambiguous device type match; review model/manufacturer: "
+msgstr "Неоднозначний тип пристрою; перевірте модель/виробника: "
+
+msgid "An Host Interface can only be assigned to a single object."
+msgstr "Інтерфейс вузла можна призначити лише одному об’єкту."
+
+msgid "An IP address is required when \"Connect via\" is set to IP."
+msgstr "Для підключення через IP потрібно вказати IP-адресу."
+
+msgid "And/Or"
+msgstr "І/Або"
+
+msgid "Any"
+msgstr "Будь-який"
+
+msgid "Applied successfully"
+msgstr "Успішно застосовано"
+
+msgid "Apply selected rows"
+msgstr "Застосувати вибрані рядки"
+
+msgid "Applying…"
+msgstr "Застосування…"
+
+msgid "April"
+msgstr "Квітень"
+
+msgid "Asset Tag"
+msgstr "Інвентарний номер"
+
+msgid "Asset tag"
+msgstr "Інвентарний номер"
+
+msgid "Assigned Objects"
+msgstr "Призначені об’єкти"
+
+msgid "Assigned To"
+msgstr "Призначено"
+
+msgid "Assigned Zabbix Configuration Group"
+msgstr "Призначення: Група конфігурації Zabbix"
+
+msgid "Assigned Zabbix Proxy"
+msgstr "Призначення: Проксі Zabbix"
+
+msgid "Assigned Zabbix Proxy Group"
+msgstr "Призначення: Група проксі Zabbix"
+
+msgid "Assigned Zabbix Server"
+msgstr "Призначення: Сервер Zabbix"
+
+msgid "Assigned Zabbix Tags"
+msgstr "Призначення: Теги Zabbix"
+
+msgid "Assigned object"
+msgstr "Призначений об’єкт"
+
+msgid "Assigned object type"
+msgstr "Тип призначеного об’єкта"
+
+msgid "Assigned objects"
+msgstr "Призначені об’єкти"
+
+msgid "Assigned periods"
+msgstr "Призначені періоди"
+
+msgid "Assigned proxies"
+msgstr "Призначені проксі"
+
+msgid "Assigned to"
+msgstr "Призначено"
+
+msgid "Assignment"
+msgstr "Призначення"
+
+msgid "Attributes"
+msgstr "Атрибути"
+
+msgid "August"
+msgstr "Серпень"
+
+msgid "Auth type"
+msgstr "Тип автентифікації"
+
+msgid "Authentication algorithm"
+msgstr "Алгоритм автентифікації"
+
+msgid "Authentication passphrase"
+msgstr "Пароль автентифікації"
+
+msgid "Authentication passphrase must be at least 8 characters long."
+msgstr "Пароль автентифікації має містити щонайменше 8 символів."
+
+msgid "Authentication protocol"
+msgstr "Протокол автентифікації"
+
+msgid "Automatic"
+msgstr "Автоматично"
+
+msgid "Automatic synchronization"
+msgstr "Автоматична синхронізація"
+
+msgid "Average"
+msgstr "Середня"
+
+msgid "Back to selection"
+msgstr "Повернутися до вибору"
+
+msgid "Between 0 and 23 hours"
+msgstr "Від 0 до 23 годин"
+
+msgid "Between 0 and 59 minutes"
+msgstr "Від 0 до 59 хвилин"
+
+msgid "Browser"
+msgstr "Браузер"
+
+msgid "Calendar"
+msgstr "Календар"
+
+msgid "Callback"
+msgstr "Зворотний виклик"
+
+msgid "Can't sync to Zabbix"
+msgstr "Неможливо синхронізувати із Zabbix"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Cell"
+msgstr "Мобільний телефон"
+
+msgid "Certificate"
+msgstr "Сертифікат"
+
+msgid "Certificate Issuer"
+msgstr "Видавець сертифіката"
+
+msgid "Certificate Subject"
+msgstr "Суб’єкт сертифіката"
+
+msgid "Certificate issuer"
+msgstr "Видавець сертифіката"
+
+msgid "Certificate subject"
+msgstr "Суб’єкт сертифіката"
+
+msgid "Changelog"
+msgstr "Журнал змін"
+
+msgid "Chassis"
+msgstr "Шасі"
+
+msgid "Check all filtered rows"
+msgstr "Позначити всі відфільтровані рядки"
+
+msgid "Check all rows"
+msgstr "Позначити всі рядки"
+
+msgid "Choose IP or DNS for the connection."
+msgstr "Виберіть IP або DNS для підключення."
+
+msgid "Choose a valid SNMP version."
+msgstr "Виберіть припустиму версію SNMP."
+
+msgid "Choose a valid agent type."
+msgstr "Виберіть припустимий тип агента."
+
+msgid "Choose a value for host creation."
+msgstr "Виберіть значення для створення вузла."
+
+msgid "Choose at least one Zabbix host group."
+msgstr "Виберіть принаймні одну групу вузлів Zabbix."
+
+msgid "Choose at least one group."
+msgstr "Виберіть принаймні одну групу."
+
+msgid "Choose at least one host group."
+msgstr "Виберіть принаймні одну групу вузлів."
+
+msgid "Choose interface IPs belonging to this device."
+msgstr "Виберіть IP-адреси інтерфейсів цього пристрою."
+
+msgid "Choose what to do"
+msgstr "Виберіть дію"
+
+msgid "Cisco IOS by SNMP"
+msgstr "Cisco IOS by SNMP"
+
+msgid "City"
+msgstr "Місто"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Cluster"
+msgstr "Кластер"
+
+msgid "Cluster Type"
+msgstr "Тип кластера"
+
+msgid "Configuration Group"
+msgstr "Група конфігурації"
+
+msgid "Configuration Group sync triggered for %(name)s"
+msgstr "Запущено синхронізацію групи конфігурації %(name)s"
+
+msgid "Configuration groups"
+msgstr "Групи конфігурації"
+
+msgid "Configure a Zabbix server first."
+msgstr "Спочатку налаштуйте сервер Zabbix."
+
+msgid "Connect to"
+msgstr "Підключатися до"
+
+msgid "Connect via"
+msgstr "Спосіб підключення"
+
+msgid "Connections from agent"
+msgstr "Підключення від агента"
+
+msgid "Connections from host"
+msgstr "Підключення від вузла"
+
+msgid "Connections from proxy"
+msgstr "Підключення від проксі"
+
+msgid "Connections to agent"
+msgstr "Підключення до агента"
+
+msgid "Connections to host"
+msgstr "Підключення до вузла"
+
+msgid "Connections to proxy"
+msgstr "Підключення до проксі"
+
+msgid "Contact"
+msgstr "Контакт"
+
+msgid "Contacts"
+msgstr "Контакти"
+
+msgid "Contains"
+msgstr "Містить"
+
+msgid "Context"
+msgstr "Контекст"
+
+msgid "Context Name"
+msgstr "Ім’я контексту"
+
+msgid "Context name"
+msgstr "Ім’я контексту"
+
+msgid "Contract Number"
+msgstr "Номер договору"
+
+msgid "Contract number"
+msgstr "Номер договору"
+
+msgid "Could not retrieve data from %(value0)s Zabbix server. The list below may be incomplete."
+msgstr "Не вдалося отримати дані із сервера Zabbix (%(value0)s). Список нижче може бути неповним."
+
+msgid "Could not retrieve data from %(value0)s Zabbix servers. The list below may be incomplete."
+msgstr "Не вдалося отримати дані із серверів Zabbix (%(value0)s). Список нижче може бути неповним."
+
+msgid "Country"
+msgstr "Країна"
+
+msgid "Create Host and Link"
+msgstr "Створити вузол і зв’язок"
+
+msgid "Create ICMP hosts for interfaces"
+msgstr "Створити ICMP-вузли для інтерфейсів"
+
+msgid "Create Link"
+msgstr "Створити зв’язок"
+
+msgid "Create a new NetBox device"
+msgstr "Створити новий пристрій NetBox"
+
+msgid "Create a new Zabbix host"
+msgstr "Створити новий вузол Zabbix"
+
+msgid "Create a new zabbix host and change link to it"
+msgstr "Створити новий вузол Zabbix і змінити зв’язок на нього"
+
+msgid "Create new dependent ICMP hosts for selected interfaces"
+msgstr "Створити нові залежні ICMP-вузли для вибраних інтерфейсів"
+
+msgid "Created and linked Zabbix host %(value0)s."
+msgstr "Створено й пов’язано вузол Zabbix %(value0)s."
+
+msgid "Current Zabbix host link"
+msgstr "Поточний зв’язок із вузлом Zabbix"
+
+msgid "Custom Timeouts"
+msgstr "Користувацькі тайм-аути"
+
+msgid "D-Link by SNMP"
+msgstr "D-Link by SNMP"
+
+msgid "DES"
+msgstr "DES"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "DNS Name"
+msgstr "DNS-ім’я"
+
+msgid "DNS name"
+msgstr "DNS-ім’я"
+
+msgid "Daily"
+msgstr "Щодня"
+
+msgid "Database monitor"
+msgstr "Моніторинг бази даних"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Date HW decommissioned"
+msgstr "Дата списання обладнання"
+
+msgid "Date HW installed"
+msgstr "Дата встановлення обладнання"
+
+msgid "Date HW maintenance expires"
+msgstr "Дата завершення обслуговування обладнання"
+
+msgid "Date HW purchased"
+msgstr "Дата придбання обладнання"
+
+msgid "Day of Month"
+msgstr "День місяця"
+
+msgid "Day of Week"
+msgstr "День тижня"
+
+msgid "Day of month"
+msgstr "День місяця"
+
+msgid "Day of the month when the maintenance must come into effect (1-31)"
+msgstr "День місяця початку обслуговування (1–31)"
+
+msgid "Day of the month when the maintenance must come into effect (1–31)."
+msgstr "День місяця початку обслуговування (1–31)."
+
+msgid "Day of week"
+msgstr "День тижня"
+
+msgid "Day(s) of week"
+msgstr "Дні тижня"
+
+msgid "Days"
+msgstr "Дні"
+
+msgid "December"
+msgstr "Грудень"
+
+msgid "Default"
+msgstr "Типово"
+
+msgid "Default import device type"
+msgstr "Тип пристрою за замовчуванням для імпорту"
+
+msgid "Default import role"
+msgstr "Роль за замовчуванням для імпорту"
+
+msgid "Default import site"
+msgstr "Майданчик за замовчуванням для імпорту"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete removed dependent hosts from Zabbix"
+msgstr "Видалити вилучені залежні вузли із Zabbix"
+
+msgid "Delete the dependent hosts removed from this selection from Zabbix? This cannot be undone."
+msgstr "Видалити із Zabbix залежні вузли, вилучені із цього списку? Цю дію неможливо скасувати."
+
+msgid "Delete the removed dependent hosts from Zabbix for the checked rows? This cannot be undone."
+msgstr "Видалити із Zabbix вилучені залежні вузли для позначених рядків? Цю дію неможливо скасувати."
+
+msgid "Dependent ICMP hosts"
+msgstr "Залежні ICMP-вузли"
+
+msgid "Deployment Status"
+msgstr "Стан розгортання"
+
+msgid "Deployment status"
+msgstr "Стан розгортання"
+
+msgid "Description"
+msgstr "Опис"
+
+msgid "Detailed Hardware"
+msgstr "Докладні відомості про обладнання"
+
+msgid "Details"
+msgstr "Відомості"
+
+msgid "Device"
+msgstr "Пристрій"
+
+msgid "Device Assignment"
+msgstr "Призначення пристрою"
+
+msgid "Device Role"
+msgstr "Роль пристрою"
+
+msgid "Device Type"
+msgstr "Тип пристрою"
+
+msgid "Device imported from: "
+msgstr "Пристрій, імпортований із: "
+
+msgid "Device interfaces and IP addresses"
+msgstr "Інтерфейси та IP-адреси пристрою"
+
+msgid "Device name"
+msgstr "Ім’я пристрою"
+
+msgid "Device type"
+msgstr "Тип пристрою"
+
+msgid "Device/interface name; parent selected in this batch"
+msgstr "Ім’я пристрою/інтерфейсу; батьківський вузол вибрано в цьому пакеті"
+
+msgid "Disabled"
+msgstr "Вимкнено"
+
+msgid "Disaster"
+msgstr "Катастрофа"
+
+msgid "Duration"
+msgstr "Тривалість"
+
+msgid "Duration of the maintenance period in seconds (300-86399940)"
+msgstr "Тривалість обслуговування в секундах (300–86399940)"
+
+msgid "Edit"
+msgstr "Редагувати"
+
+msgid "Edit link to Zabbix"
+msgstr "Редагувати зв’язок із Zabbix"
+
+msgid "Edit link to zabbix"
+msgstr "Редагувати зв’язок із Zabbix"
+
+msgid "Email"
+msgstr "Електронна пошта"
+
+msgid "Enable automatic synchronization"
+msgstr "Увімкнути автоматичну синхронізацію"
+
+msgid "Encryption"
+msgstr "Шифрування"
+
+msgid "Encryption configuration"
+msgstr "Налаштування шифрування"
+
+msgid "End Time"
+msgstr "Час завершення"
+
+msgid "Enter a DNS name."
+msgstr "Введіть DNS-ім’я."
+
+msgid "Enter a hostname."
+msgstr "Введіть ім’я вузла."
+
+msgid "Enter a valid IP port number (0-65535)"
+msgstr "Введіть припустимий номер порту (0–65535)"
+
+msgid "Enter one or more IP addresses"
+msgstr "Введіть одну або кілька IP-адрес"
+
+msgid "Equals"
+msgstr "Дорівнює"
+
+msgid "Events (last 15)"
+msgstr "Події (останні 15)"
+
+msgid "Every"
+msgstr "Кожні"
+
+msgid "Every day(s)"
+msgstr "Кожні (днів)"
+
+msgid "Existing dependent ICMP hosts"
+msgstr "Наявні залежні ICMP-вузли"
+
+msgid "Existing link points to a missing host"
+msgstr "Наявний зв’язок указує на відсутній вузол"
+
+msgid "Existing permanent link"
+msgstr "Наявний постійний зв’язок"
+
+msgid "Exists"
+msgstr "Існує"
+
+msgid "External check"
+msgstr "Зовнішня перевірка"
+
+msgid "Failed"
+msgstr "Помилка"
+
+msgid "Failover Delay"
+msgstr "Затримка перемикання"
+
+msgid "Failover delay"
+msgstr "Затримка перемикання"
+
+msgid "Failover period"
+msgstr "Період перемикання"
+
+msgid "February"
+msgstr "Лютий"
+
+msgid "Filter"
+msgstr "Фільтрувати"
+
+msgid "Find dependent ICMP hosts"
+msgstr "Знайти залежні ICMP-вузли"
+
+msgid "First"
+msgstr "Перший"
+
+msgid "Forth"
+msgstr "Четвертий"
+
+msgid "FortiGate by SNMP"
+msgstr "FortiGate by SNMP"
+
+msgid "Friday"
+msgstr "П’ятниця"
+
+msgid "General"
+msgstr "Загальні"
+
+msgid "Generic"
+msgstr "Загальні"
+
+msgid "Generic Configuration"
+msgstr "Загальні налаштування"
+
+msgid "Go To Sync %(value0)s Zabbix Parameters"
+msgstr "Перейти до параметрів синхронізації %(value0)s Zabbix"
+
+msgid "Go to Sync from Zabbix parameters"
+msgstr "Перейти до параметрів синхронізації із Zabbix"
+
+msgid "Go to Sync to Zabbix parameters"
+msgstr "Перейти до параметрів синхронізації до Zabbix"
+
+msgid "HTTP agent"
+msgstr "HTTP-агент"
+
+msgid "HTTPS Certificate validation"
+msgstr "Перевірка HTTPS-сертифіката"
+
+msgid "HW Architecture"
+msgstr "Архітектура обладнання"
+
+msgid "HW Decommission"
+msgstr "Списання обладнання"
+
+msgid "HW Expiry"
+msgstr "Завершення обслуговування обладнання"
+
+msgid "HW Install"
+msgstr "Встановлення обладнання"
+
+msgid "HW Purchase"
+msgstr "Придбання обладнання"
+
+msgid "HW architecture"
+msgstr "Архітектура обладнання"
+
+msgid "Hardware"
+msgstr "Обладнання"
+
+msgid "Hardware & Software"
+msgstr "Обладнання та ПЗ"
+
+msgid "Hardware (Full details)"
+msgstr "Обладнання (докладно)"
+
+msgid "Hardware Identifiers"
+msgstr "Ідентифікатори обладнання"
+
+msgid "High"
+msgstr "Висока"
+
+msgid "Host"
+msgstr "Вузол"
+
+msgid "Host Hostgroup ID"
+msgstr "ID групи вузла"
+
+msgid "Host Interface"
+msgstr "Інтерфейс вузла"
+
+msgid "Host Interface Type"
+msgstr "Тип інтерфейсу вузла"
+
+msgid "Host Interfaces"
+msgstr "Інтерфейси вузла"
+
+msgid "Host Inventory"
+msgstr "Інвентарні дані вузла"
+
+msgid "Host Macro ID"
+msgstr "ID макросу вузла"
+
+msgid "Host groups"
+msgstr "Групи вузлів"
+
+msgid "Host interface type"
+msgstr "Тип інтерфейсу вузла"
+
+msgid "Host interface types required for this template. Values: AGENT, SNMP, IPMI, JMX, ANY, NONE"
+msgstr "Типи інтерфейсів вузла для шаблону. Значення: AGENT, SNMP, IPMI, JMX, ANY, NONE"
+
+msgid "Host networks"
+msgstr "Мережі вузла"
+
+msgid "Host router"
+msgstr "Маршрутизатор вузла"
+
+msgid "Host search"
+msgstr "Пошук вузла"
+
+msgid "Host subnet mask"
+msgstr "Маска підмережі вузла"
+
+msgid "Host type"
+msgstr "Тип вузла"
+
+msgid "Host:"
+msgstr "Вузол:"
+
+msgid "Hostgroup"
+msgstr "Група вузлів"
+
+msgid "Hostgroups"
+msgstr "Групи вузлів"
+
+msgid "Hostname"
+msgstr "Ім’я вузла"
+
+msgid "Hours"
+msgstr "Години"
+
+msgid "ICMP"
+msgstr "ICMP"
+
+msgid "IP"
+msgstr "IP"
+
+msgid "IP Address"
+msgstr "IP-адреса"
+
+msgid "IP addresses"
+msgstr "IP-адреси"
+
+msgid "IP contains"
+msgstr "IP містить"
+
+msgid "IP: %(value0)s"
+msgstr "IP: %(value0)s"
+
+msgid "IPMI"
+msgstr "IPMI"
+
+msgid "IPMI Authtype"
+msgstr "Тип автентифікації IPMI"
+
+msgid "IPMI Configuration"
+msgstr "Налаштування IPMI"
+
+msgid "IPMI Details"
+msgstr "Параметри IPMI"
+
+msgid "IPMI Privilege"
+msgstr "Права IPMI"
+
+msgid "IPMI Username"
+msgstr "Ім’я користувача IPMI"
+
+msgid "IPMI authentication"
+msgstr "Автентифікація IPMI"
+
+msgid "IPMI configuration"
+msgstr "Налаштування IPMI"
+
+msgid "IPMI password"
+msgstr "Пароль IPMI"
+
+msgid "IPMI privilege"
+msgstr "Права IPMI"
+
+msgid "IPMI username"
+msgstr "Ім’я користувача IPMI"
+
+msgid "Information"
+msgstr "Інформація"
+
+msgid "Inherited From"
+msgstr "Успадковано від"
+
+msgid "Installer Name"
+msgstr "Ім’я встановлювача"
+
+msgid "Installer name"
+msgstr "Ім’я встановлювача"
+
+msgid "Interface ID"
+msgstr "ID інтерфейсу"
+
+msgid "Interface IP"
+msgstr "IP інтерфейсу"
+
+msgid "Interface Type"
+msgstr "Тип інтерфейсу"
+
+msgid "Interface type"
+msgstr "Тип інтерфейсу"
+
+msgid "Invalid batch data."
+msgstr "Неприпустимі дані пакета."
+
+msgid "Inventory Sync Settings"
+msgstr "Налаштування синхронізації інвентарних даних"
+
+msgid "Inventory mode"
+msgstr "Режим інвентаризації"
+
+msgid "Is Regex"
+msgstr "Регулярний вираз"
+
+msgid "Issuer"
+msgstr "Видавець"
+
+msgid "JMX"
+msgstr "JMX"
+
+msgid "JMX uses the IP or DNS name and port above. JMX credentials and endpoint are configured on JMX items or through macros in the selected template."
+msgstr "JMX використовує зазначені вище IP або DNS-ім’я та порт. Облікові дані й адресу JMX задають в елементах даних JMX або макросах вибраного шаблону."
+
+msgid "January"
+msgstr "Січень"
+
+msgid "Juli"
+msgstr "Липень"
+
+msgid "June"
+msgstr "Червень"
+
+msgid "Last"
+msgstr "Останній"
+
+msgid "Last scheduled run: %(value0)s"
+msgstr "Останній запуск за розкладом: %(value0)s"
+
+msgid "Last sync action"
+msgstr "Остання дія синхронізації"
+
+msgid "Last sync message"
+msgstr "Останнє повідомлення синхронізації"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Lifecycle"
+msgstr "Життєвий цикл"
+
+msgid "Lifecycle Dates"
+msgstr "Дати життєвого циклу"
+
+msgid "Link %(value0)s to Zabbix"
+msgstr "Пов’язати %(value0)s із Zabbix"
+
+msgid "Link an existing host or create a new one"
+msgstr "Пов’язати з наявним вузлом або створити новий"
+
+msgid "Link as dependent ICMP host"
+msgstr "Пов’язати як залежний ICMP-вузол"
+
+msgid "Link status"
+msgstr "Стан зв’язку"
+
+msgid "Link to an existing device"
+msgstr "Пов’язати з наявним пристроєм"
+
+msgid "Linked"
+msgstr "Пов’язано"
+
+msgid "Linked %(value0)s to Zabbix host %(value1)s."
+msgstr "Пристрій %(value0)s пов’язано з вузлом Zabbix %(value1)s."
+
+msgid "Linked Zabbix host status"
+msgstr "Стан пов’язаного вузла Zabbix"
+
+msgid "Linked device inventory synchronization"
+msgstr "Синхронізація інвентарних даних пов’язаних пристроїв"
+
+msgid "List of allowed IP addresses"
+msgstr "Список дозволених IP-адрес"
+
+msgid "Local Address"
+msgstr "Локальна адреса"
+
+msgid "Local Address must be specified when part of a ProxyGroup"
+msgstr "Для учасника групи проксі потрібно вказати локальну адресу"
+
+msgid "Local Port"
+msgstr "Локальний порт"
+
+msgid "Local port"
+msgstr "Локальний порт"
+
+msgid "Location"
+msgstr "Розташування"
+
+msgid "Location latitude"
+msgstr "Широта розташування"
+
+msgid "Location longitude"
+msgstr "Довгота розташування"
+
+msgid "Longitude"
+msgstr "Довгота"
+
+msgid "MAC Address A"
+msgstr "MAC-адреса A"
+
+msgid "MAC Address B"
+msgstr "MAC-адреса B"
+
+msgid "MAC address A"
+msgstr "MAC-адреса A"
+
+msgid "MAC address B"
+msgstr "MAC-адреса B"
+
+msgid "MD2"
+msgstr "MD2"
+
+msgid "MD5"
+msgstr "MD5"
+
+msgid "Macro"
+msgstr "Макрос"
+
+msgid "Macro Type"
+msgstr "Тип макросу"
+
+msgid "Macros"
+msgstr "Макроси"
+
+msgid "Main"
+msgstr "Основний"
+
+msgid "Maintenance"
+msgstr "Обслуговування"
+
+msgid "Maintenance (ID)"
+msgstr "Обслуговування (ID)"
+
+msgid "Maintenance (name)"
+msgstr "Обслуговування (назва)"
+
+msgid "Maintenance period length"
+msgstr "Тривалість періоду обслуговування"
+
+msgid "Maintenance period schedule"
+msgstr "Розклад обслуговування"
+
+msgid "Maintenance type"
+msgstr "Тип обслуговування"
+
+msgid "Maintenance window sync job enqueued for %(name)s"
+msgstr "Завдання синхронізації вікна обслуговування %(name)s додано до черги"
+
+msgid "Manage device interfaces and IPs"
+msgstr "Керування інтерфейсами та IP-адресами пристрою"
+
+msgid "Manual"
+msgstr "Вручну"
+
+msgid "Manufacturer"
+msgstr "Виробник"
+
+msgid "March"
+msgstr "Березень"
+
+msgid "Match any selected group. Leave empty for all groups."
+msgstr "Відповідність будь-якій вибраній групі. Залиште порожнім для всіх груп."
+
+msgid "Max repetition count"
+msgstr "Максимальна кількість повторень"
+
+msgid "Max repetition value for native SNMP bulk requests (0-100)"
+msgstr "Максимальна кількість повторень для SNMP bulk (0–100)"
+
+msgid "Max repetitions"
+msgstr "Максимум повторень"
+
+msgid "May"
+msgstr "Травень"
+
+msgid "MikroTik by SNMP"
+msgstr "MikroTik by SNMP"
+
+msgid "Min Online"
+msgstr "Мінімум доступних"
+
+msgid "Minimum number of online proxies (1–1000)"
+msgstr "Мінімальна кількість доступних проксі (1–1000)"
+
+msgid "Minimum number of proxies"
+msgstr "Мінімальна кількість проксі"
+
+msgid "Minimum online proxies"
+msgstr "Мінімум доступних проксі"
+
+msgid "Minutes"
+msgstr "Хвилини"
+
+msgid "Miscellaneous"
+msgstr "Інше"
+
+msgid "Missing (or not visible to API user)"
+msgstr "Відсутній (або недоступний користувачу API)"
+
+msgid "Mode"
+msgstr "Режим"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Modify"
+msgstr "Редагувати"
+
+msgid "Monday"
+msgstr "Понеділок"
+
+msgid "Month(s)"
+msgstr "Місяці"
+
+msgid "Monthly"
+msgstr "Щомісяця"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Name / search"
+msgstr "Назва / пошук"
+
+msgid "NetBox device / parent host"
+msgstr "Пристрій NetBox / батьківський вузол"
+
+msgid "Netmask"
+msgstr "Маска мережі"
+
+msgid "Networking"
+msgstr "Мережеві параметри"
+
+msgid "Networks"
+msgstr "Мережі"
+
+msgid "Never synced"
+msgstr "Ще не синхронізовано"
+
+msgid "New hosts use the ICMP Ping template and inherit the main host's groups."
+msgstr "Нові вузли використовують шаблон ICMP Ping та успадковують групи основного вузла."
+
+msgid "No"
+msgstr "Ні"
+
+msgid "No Encryption"
+msgstr "Без шифрування"
+
+msgid "No IP / use DNS"
+msgstr "Без IP / використовувати DNS"
+
+msgid "No Zabbix Servers assigned"
+msgstr "Сервери Zabbix не призначені"
+
+msgid "No Zabbix tags assigned."
+msgstr "Теги Zabbix не призначені."
+
+msgid "No encryption"
+msgstr "Без шифрування"
+
+msgid "No existing device type matched Zabbix model values: "
+msgstr "Наявний тип не знайдено за моделями Zabbix: "
+
+msgid "No hostgroups assigned"
+msgstr "Групи вузлів не призначені"
+
+msgid "No hostinterfaces assigned"
+msgstr "Інтерфейси вузла не призначені"
+
+msgid "No interface"
+msgstr "Без інтерфейсу"
+
+msgid "No macros assigned"
+msgstr "Макроси не призначені"
+
+msgid "No maintenance planned"
+msgstr "Обслуговування не заплановано"
+
+msgid "No matching Zabbix hosts were found."
+msgstr "Відповідні вузли Zabbix не знайдено."
+
+msgid "No matching rows."
+msgstr "Відповідні рядки не знайдено."
+
+msgid "No objects assigned"
+msgstr "Об’єкти не призначені"
+
+msgid "No objects assigned."
+msgstr "Об’єкти не призначені."
+
+msgid "No probable match; create defaults are prefilled"
+msgstr "Імовірну відповідність не знайдено; параметри створення попередньо заповнено"
+
+msgid "No probable match; review the prefilled device defaults"
+msgstr "Імовірну відповідність не знайдено; перевірте параметри пристрою"
+
+msgid "No proxies assigned."
+msgstr "Проксі не призначені."
+
+msgid "No rows selected."
+msgstr "Рядки не вибрано."
+
+msgid "No tags assigned"
+msgstr "Теги не призначені"
+
+msgid "No templates assigned"
+msgstr "Шаблони не призначені"
+
+msgid "No time periods defined."
+msgstr "Часові періоди не задано."
+
+msgid "None"
+msgstr "Немає"
+
+msgid "None required"
+msgstr "Не потрібно"
+
+msgid "Not Default"
+msgstr "Не типове"
+
+msgid "Not classified"
+msgstr "Не класифіковано"
+
+msgid "Notes"
+msgstr "Примітки"
+
+msgid "November"
+msgstr "Листопад"
+
+msgid "OEM"
+msgstr "OEM"
+
+msgid "OOB IP"
+msgstr "IP позасмугового керування"
+
+msgid "OOB IP address"
+msgstr "IP-адреса позасмугового керування"
+
+msgid "OOB Netmask"
+msgstr "Маска позасмугового керування"
+
+msgid "OOB Router"
+msgstr "Маршрутизатор позасмугового керування"
+
+msgid "OOB router"
+msgstr "Маршрутизатор позасмугового керування"
+
+msgid "OOB subnet mask"
+msgstr "Маска підмережі позасмугового керування"
+
+msgid "OS"
+msgstr "ОС"
+
+msgid "OS (Full details)"
+msgstr "ОС (докладно)"
+
+msgid "OS (Short)"
+msgstr "ОС (стисло)"
+
+msgid "OS Full"
+msgstr "ОС докладно"
+
+msgid "OS Short"
+msgstr "ОС стисло"
+
+msgid "Object"
+msgstr "Об’єкт"
+
+msgid "Object Type"
+msgstr "Тип об’єкта"
+
+msgid "October"
+msgstr "Жовтень"
+
+msgid "Oem"
+msgstr "OEM"
+
+msgid "Offline"
+msgstr "Вимкнено"
+
+msgid "One time only"
+msgstr "Одноразово"
+
+msgid "Only to be shown when Operating Mode == Active"
+msgstr "Відображається лише в активному режимі"
+
+msgid "Only to be shown when Operating Mode == Active and Proxygroup is set"
+msgstr "Відображається в активному режимі за вибраної групи проксі"
+
+msgid "Only to be shown when Operating Mode == Passive"
+msgstr "Відображається лише в пасивному режимі"
+
+msgid "Only to be shown when TimePeriod Type == Daily"
+msgstr "Відображається для щоденного періоду"
+
+msgid "Only to be shown when TimePeriod Type == Daily, Weekly or Monthly"
+msgstr "Відображається для щоденного, щотижневого або щомісячного періоду"
+
+msgid "Only to be shown when TimePeriod Type == Mothly"
+msgstr "Відображається для щомісячного періоду"
+
+msgid "Only to be shown when TimePeriod Type == Mothly and MonthDate == Day of Month"
+msgstr "Відображається для щомісячного періоду з вибором дня місяця"
+
+msgid "Only to be shown when TimePeriod Type == Mothly and MonthDate == Day of Week"
+msgstr "Відображається для щомісячного періоду з вибором дня тижня"
+
+msgid "Only to be shown when TimePeriod Type == One Time Only"
+msgstr "Відображається для одноразового періоду"
+
+msgid "Only to be shown when TimePeriod Type == Weekly"
+msgstr "Відображається для щотижневого періоду"
+
+msgid "Only to be shown when custom_timeouts == True"
+msgstr "Відображається за ввімкнених користувацьких тайм-аутів"
+
+msgid "Operating mode"
+msgstr "Режим роботи"
+
+msgid "Operational Data"
+msgstr "Оперативні дані"
+
+msgid "Operator"
+msgstr "Оператор"
+
+msgid "Optional"
+msgstr "Необов’язково"
+
+msgid "Or"
+msgstr "Або"
+
+msgid "PSK"
+msgstr "PSK"
+
+msgid "PSK Identity"
+msgstr "Ідентифікатор PSK"
+
+msgid "PSK identity"
+msgstr "Ідентифікатор PSK"
+
+msgid "Parameters"
+msgstr "Параметри"
+
+msgid "Passive"
+msgstr "Пасивний"
+
+msgid "Passive Proxy configuration"
+msgstr "Налаштування пасивного проксі"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Period"
+msgstr "Період"
+
+msgid "Periodically read inventory from every main linked Zabbix host and update its NetBox device. NetBox device names are preserved."
+msgstr "Періодично отримувати інвентарні дані кожного основного пов’язаного вузла Zabbix та оновлювати його пристрій NetBox. Імена пристроїв NetBox зберігаються."
+
+msgid "Phone A"
+msgstr "Телефон A"
+
+msgid "Phone B"
+msgstr "Телефон B"
+
+msgid "Planned"
+msgstr "Заплановано"
+
+msgid "Platform"
+msgstr "Платформа"
+
+msgid "Polling type"
+msgstr "Тип опитування"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Port label and checkbox magic"
+msgstr "Налаштування підпису порту та перемикача"
+
+msgid "Port number"
+msgstr "Номер порту"
+
+msgid "Pre-Shared key"
+msgstr "Попередньо узгоджений ключ"
+
+msgid "Primary Contact"
+msgstr "Основна контактна особа"
+
+msgid "Primary POC cell"
+msgstr "Основний контакт: мобільний телефон"
+
+msgid "Primary POC email"
+msgstr "Основний контакт: електронна пошта"
+
+msgid "Primary POC name"
+msgstr "Основний контакт: ім’я"
+
+msgid "Primary POC notes"
+msgstr "Основний контакт: примітки"
+
+msgid "Primary POC phone A"
+msgstr "Основний контакт: телефон A"
+
+msgid "Primary POC phone B"
+msgstr "Основний контакт: телефон B"
+
+msgid "Primary POC screen name"
+msgstr "Основний контакт: псевдонім"
+
+msgid "Primary interface IP"
+msgstr "IP основного інтерфейсу"
+
+msgid "Privacy passphrase"
+msgstr "Пароль шифрування"
+
+msgid "Privacy passphrase "
+msgstr "Пароль шифрування"
+
+msgid "Privacy passphrase must be at least 8 characters long."
+msgstr "Пароль шифрування має містити щонайменше 8 символів."
+
+msgid "Privacy protocol"
+msgstr "Протокол шифрування"
+
+msgid "Privilege"
+msgstr "Права"
+
+msgid "Privilege level"
+msgstr "Рівень прав"
+
+msgid "Problems"
+msgstr "Проблеми"
+
+msgid "Proxies"
+msgstr "Проксі"
+
+msgid "Proxy"
+msgstr "Проксі"
+
+msgid "Proxy Assignment"
+msgstr "Призначення проксі"
+
+msgid "Proxy Group"
+msgstr "Група проксі"
+
+msgid "Proxy Groups"
+msgstr "Групи проксі"
+
+msgid "Proxy group"
+msgstr "Група проксі"
+
+msgid "Proxy sync job enqueued for %(name)s"
+msgstr "Завдання синхронізації проксі %(name)s додано до черги"
+
+msgid "Proxygroup sync job enqueued for %(name)s"
+msgstr "Завдання синхронізації групи проксі %(name)s додано до черги"
+
+msgid "Push SNMP Community"
+msgstr "Передавати SNMP community"
+
+msgid "RMCP+"
+msgstr "RMCP+"
+
+msgid "Rack"
+msgstr "Стійка"
+
+msgid "Recommended Zabbix templates"
+msgstr "Рекомендовані шаблони Zabbix"
+
+msgid "Remove"
+msgstr "Видалити"
+
+msgid "Remove from Zabbix"
+msgstr "Видалити із Zabbix"
+
+msgid "Remove this host and all dependent ICMP hosts from Zabbix?"
+msgstr "Видалити цей вузол і всі залежні ICMP-вузли із Zabbix?"
+
+msgid "Rendered Value"
+msgstr "Обчислене значення"
+
+msgid "Required Host Interfaces"
+msgstr "Потрібні інтерфейси вузла"
+
+msgid "Required for SNMPv3 interface."
+msgstr "Потрібно для інтерфейсу SNMPv3."
+
+msgid "Review the highlighted fields."
+msgstr "Перевірте виділені поля."
+
+msgid "Role"
+msgstr "Роль"
+
+msgid "Router"
+msgstr "Маршрутизатор"
+
+msgid "Run interval (minutes)"
+msgstr "Інтервал запуску (хвилини)"
+
+msgid "SHA1"
+msgstr "SHA1"
+
+msgid "SHA224"
+msgstr "SHA224"
+
+msgid "SHA256"
+msgstr "SHA256"
+
+msgid "SHA384"
+msgstr "SHA384"
+
+msgid "SHA512"
+msgstr "SHA512"
+
+msgid "SNMP"
+msgstr "SNMP"
+
+msgid "SNMP Combined requests"
+msgstr "Об’єднані запити SNMP"
+
+msgid "SNMP Configuration"
+msgstr "Налаштування SNMP"
+
+msgid "SNMP Details"
+msgstr "Параметри SNMP"
+
+msgid "SNMP Max Repetitions"
+msgstr "Максимум повторень SNMP"
+
+msgid "SNMP Max repetitions"
+msgstr "Максимум повторень SNMP"
+
+msgid "SNMP Version"
+msgstr "Версія SNMP"
+
+msgid "SNMP agent"
+msgstr "SNMP-агент"
+
+msgid "SNMP community"
+msgstr "SNMP community"
+
+msgid "SNMP version"
+msgstr "Версія SNMP"
+
+msgid "SNMPv1"
+msgstr "SNMPv1"
+
+msgid "SNMPv1/2 Community"
+msgstr "SNMPv1/2 community"
+
+msgid "SNMPv1/2 Configuration"
+msgstr "Налаштування SNMPv1/2"
+
+msgid "SNMPv2"
+msgstr "SNMPv2"
+
+msgid "SNMPv3"
+msgstr "SNMPv3"
+
+msgid "SNMPv3 Authentication Protocol"
+msgstr "Протокол автентифікації SNMPv3"
+
+msgid "SNMPv3 Configuration"
+msgstr "Налаштування SNMPv3"
+
+msgid "SNMPv3 Context name"
+msgstr "Ім’я контексту SNMPv3"
+
+msgid "SNMPv3 Privacy Protocol"
+msgstr "Протокол шифрування SNMPv3"
+
+msgid "SNMPv3 Security level"
+msgstr "Рівень безпеки SNMPv3"
+
+msgid "SNMPv3 Security name"
+msgstr "Ім’я безпеки SNMPv3"
+
+msgid "SSH agent"
+msgstr "SSH-агент"
+
+msgid "Saturday"
+msgstr "Субота"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Save Link"
+msgstr "Зберегти зв’язок"
+
+msgid "Save the new host link first, then reopen Edit link to change its groups or templates."
+msgstr "Спочатку збережіть новий зв’язок, потім знову відкрийте його редагування для зміни груп або шаблонів."
+
+msgid "Schedule"
+msgstr "Розклад"
+
+msgid "Screen"
+msgstr "Екран"
+
+msgid "Script"
+msgstr "Скрипт"
+
+msgid "Search"
+msgstr "Пошук"
+
+msgid "Search Zabbix hosts by name"
+msgstr "Пошук вузлів Zabbix за назвою"
+
+msgid "Search failed."
+msgstr "Помилка пошуку."
+
+msgid "Search host name"
+msgstr "Пошук за назвою вузла"
+
+msgid "Searching…"
+msgstr "Пошук…"
+
+msgid "Second"
+msgstr "Другий"
+
+msgid "Secondary Contact"
+msgstr "Додаткова контактна особа"
+
+msgid "Secondary POC  screen name"
+msgstr "Додатковий контакт: псевдонім"
+
+msgid "Secondary POC cell"
+msgstr "Додатковий контакт: мобільний телефон"
+
+msgid "Secondary POC email"
+msgstr "Додатковий контакт: електронна пошта"
+
+msgid "Secondary POC name"
+msgstr "Додатковий контакт: ім’я"
+
+msgid "Secondary POC notes"
+msgstr "Додатковий контакт: примітки"
+
+msgid "Secondary POC phone A"
+msgstr "Додатковий контакт: телефон A"
+
+msgid "Secondary POC phone B"
+msgstr "Додатковий контакт: телефон B"
+
+msgid "Secondary POC screen name"
+msgstr "Додатковий контакт: псевдонім"
+
+msgid "Secret macro"
+msgstr "Секретний макрос"
+
+msgid "Security Level"
+msgstr "Рівень безпеки"
+
+msgid "Security Name"
+msgstr "Ім’я безпеки"
+
+msgid "Security level"
+msgstr "Рівень безпеки"
+
+msgid "Security name"
+msgstr "Ім’я безпеки"
+
+msgid "Select a device"
+msgstr "Виберіть пристрій"
+
+msgid "Select a host"
+msgstr "Виберіть вузол"
+
+msgid "Select a host."
+msgstr "Виберіть вузол."
+
+msgid "Select a server"
+msgstr "Виберіть сервер"
+
+msgid "Select all %(value0)s rows matching the current filters"
+msgstr "Вибрати всі рядки (%(value0)s), що відповідають поточним фільтрам"
+
+msgid "Select an IP address or enter a DNS name for the agent."
+msgstr "Виберіть IP-адресу або введіть DNS-ім’я агента."
+
+msgid "Select an IP or choose a DNS connection."
+msgstr "Виберіть IP або підключення через DNS."
+
+msgid "Select at least one row from the current filters."
+msgstr "Виберіть принаймні один рядок із поточними фільтрами."
+
+msgid "Select hosts monitored by ICMP. Remove a selection to unlink it; the Zabbix host will be kept."
+msgstr "Виберіть вузли з моніторингом через ICMP. Зніміть позначку, щоб видалити зв’язок; сам вузол залишиться в Zabbix."
+
+msgid "Select the target device or parent host."
+msgstr "Виберіть цільовий пристрій або батьківський вузол."
+
+msgid "Selected interface names generate duplicate ICMP hostnames."
+msgstr "Назви вибраних інтерфейсів утворюють дублікати назв ICMP-вузлів."
+
+msgid "Selections are loaded from Zabbix. Removed templates are unlinked without clearing their collected items. Applies to the current main host; dependent hosts keep their assignments."
+msgstr "Поточні значення завантажено із Zabbix. Вилучені шаблони від’єднуються без очищення зібраних даних. Зміни стосуються основного вузла; призначення залежних вузлів зберігаються."
+
+msgid "September"
+msgstr "Вересень"
+
+msgid "Serial A"
+msgstr "Серійний номер A"
+
+msgid "Serial B"
+msgstr "Серійний номер B"
+
+msgid "Serial number"
+msgstr "Серійний номер"
+
+msgid "Serial number A"
+msgstr "Серійний номер A"
+
+msgid "Serial number B"
+msgstr "Серійний номер B"
+
+msgid "Serial: %(value0)s"
+msgstr "Серійний номер: %(value0)s"
+
+msgid "Server"
+msgstr "Сервер"
+
+msgid "Server:"
+msgstr "Сервер:"
+
+msgid "Servers"
+msgstr "Сервери"
+
+msgid "Severity"
+msgstr "Важливість"
+
+msgid "Should the SNMP Credentials be pushed from NetBox or should the existing Zabbix macro be used?"
+msgstr "Передавати облікові дані SNMP із NetBox чи використовувати наявний макрос Zabbix?"
+
+msgid "Showing up to 100 matching hosts."
+msgstr "Показано до 100 відповідних вузлів."
+
+msgid "Simple check"
+msgstr "Проста перевірка"
+
+msgid "Site"
+msgstr "Майданчик"
+
+msgid "Site / role"
+msgstr "Майданчик / роль"
+
+msgid "Site ZIP / postal"
+msgstr "Поштовий індекс майданчика"
+
+msgid "Site address A"
+msgstr "Адреса майданчика A"
+
+msgid "Site address B"
+msgstr "Адреса майданчика B"
+
+msgid "Site address C"
+msgstr "Адреса майданчика C"
+
+msgid "Site city"
+msgstr "Місто майданчика"
+
+msgid "Site country"
+msgstr "Країна майданчика"
+
+msgid "Site notes"
+msgstr "Примітки до майданчика"
+
+msgid "Site rack location"
+msgstr "Розташування стійки на майданчику"
+
+msgid "Site state / province"
+msgstr "Регіон майданчика"
+
+msgid "Skip version check"
+msgstr "Пропустити перевірку версії"
+
+msgid "Skip version compatibility check"
+msgstr "Пропустити перевірку сумісності версії"
+
+msgid "Software"
+msgstr "ПЗ"
+
+msgid "Software (Full details)"
+msgstr "ПЗ (докладно)"
+
+msgid "Software App A"
+msgstr "Застосунок A"
+
+msgid "Software App B"
+msgstr "Застосунок B"
+
+msgid "Software App C"
+msgstr "Застосунок C"
+
+msgid "Software App D"
+msgstr "Застосунок D"
+
+msgid "Software App E"
+msgstr "Застосунок E"
+
+msgid "Software Full"
+msgstr "ПЗ докладно"
+
+msgid "Software application A"
+msgstr "Застосунок A"
+
+msgid "Software application B"
+msgstr "Застосунок B"
+
+msgid "Software application C"
+msgstr "Застосунок C"
+
+msgid "Software application D"
+msgstr "Застосунок D"
+
+msgid "Software application E"
+msgstr "Застосунок E"
+
+msgid "Source / match"
+msgstr "Джерело / відповідність"
+
+msgid "Staged"
+msgstr "Підготовлено"
+
+msgid "Start"
+msgstr "Початок"
+
+msgid "Start Time"
+msgstr "Час початку"
+
+msgid "Start date"
+msgstr "Дата початку"
+
+msgid "Start date (range)"
+msgstr "Дата початку (діапазон)"
+
+msgid "Start date after"
+msgstr "Дата початку після"
+
+msgid "Start date before"
+msgstr "Дата початку до"
+
+msgid "Start time"
+msgstr "Час початку"
+
+msgid "Start time (seconds)"
+msgstr "Час початку (секунди)"
+
+msgid "Start time ≤ (s)"
+msgstr "Час початку ≤ (с)"
+
+msgid "Start time ≥ (s)"
+msgstr "Час початку ≥ (с)"
+
+msgid "State"
+msgstr "Регіон"
+
+msgid "Static only, no templated Zabbix Tags"
+msgstr "Лише статичні теги Zabbix, без шаблонів"
+
+msgid "Static only, no templated hostgroups"
+msgstr "Лише статичні групи вузлів, без шаблонів"
+
+msgid "Status"
+msgstr "Стан"
+
+msgid "Straight"
+msgstr "Відкритий пароль"
+
+msgid "Subject"
+msgstr "Суб’єкт"
+
+msgid "Sunday"
+msgstr "Неділя"
+
+msgid "Sync %(value0)s Zabbix"
+msgstr "Синхронізація %(value0)s Zabbix"
+
+msgid "Sync %(value0)s Zabbix Parameters"
+msgstr "Параметри синхронізації %(value0)s Zabbix"
+
+msgid "Sync Status"
+msgstr "Стан синхронізації"
+
+msgid "Sync Templates"
+msgstr "Синхронізувати шаблони"
+
+msgid "Sync from Zabbix"
+msgstr "Синхронізація із Zabbix"
+
+msgid "Sync from Zabbix parameters"
+msgstr "Параметри синхронізації із Zabbix"
+
+msgid "Sync job enqueued for %(name)s"
+msgstr "Завдання синхронізації %(name)s додано до черги"
+
+msgid "Sync to Zabbix"
+msgstr "Синхронізація до Zabbix"
+
+msgid "Sync to Zabbix parameters"
+msgstr "Параметри синхронізації до Zabbix"
+
+msgid "TELNET agent"
+msgstr "TELNET-агент"
+
+msgid "TLS Configuration"
+msgstr "Налаштування TLS"
+
+msgid "TLS PSK Identity must be provided when using PSK encryption."
+msgstr "Для шифрування PSK потрібно вказати ідентифікатор PSK."
+
+msgid "TLS PSK must be at least 32 characters long."
+msgstr "TLS PSK має містити щонайменше 32 символи."
+
+msgid "TLS PSK must contain only hexadecimal characters (0-9, a-f, A-F)."
+msgstr "TLS PSK має містити лише шістнадцяткові символи (0–9, a–f, A–F)."
+
+msgid "TP-LINK by SNMP"
+msgstr "TP-LINK by SNMP"
+
+msgid "Tag"
+msgstr "Тег"
+
+msgid "Tag name"
+msgstr "Назва тегу"
+
+msgid "Tag value"
+msgstr "Значення тегу"
+
+msgid "Tags"
+msgstr "Теги"
+
+msgid "Tags Evaluation"
+msgstr "Перевірка тегів"
+
+msgid "Tags evaluation type"
+msgstr "Тип перевірки тегів"
+
+msgid "Technical host name"
+msgstr "Технічна назва вузла"
+
+msgid "Template"
+msgstr "Шаблон"
+
+msgid "Template ID"
+msgstr "ID шаблону"
+
+msgid "Template import queued as NetBox job %(value0)s. Open Jobs to see results and errors."
+msgstr "Імпорт шаблонів додано до черги як завдання NetBox %(value0)s. Відкрийте список завдань для перегляду результатів і помилок."
+
+msgid "Templates"
+msgstr "Шаблони"
+
+msgid "Text macro"
+msgstr "Текстовий макрос"
+
+msgid "The Zabbix host is missing or inaccessible."
+msgstr "Вузол Zabbix відсутній або недоступний."
+
+msgid "The Zabbix server has no ICMP Ping template."
+msgstr "На сервері Zabbix немає шаблону ICMP Ping."
+
+msgid "The attached templates provide IPv4 interface assignments, interface MACs, ARP observations, and switch forwarding tables. FDB entries become NetBox cables only when the learned MAC matches one unique, uncabled interface on another NetBox device. ARP entries are not treated as physical links."
+msgstr "Додані шаблони збирають IPv4-адреси й MAC-адреси інтерфейсів, записи ARP та таблиці комутації. Запис FDB створює кабель NetBox лише за однозначного збігу MAC з інтерфейсом іншого пристрою без кабелю. Записи ARP не вважаються фізичними з’єднаннями."
+
+msgid "The device is unavailable or access was removed."
+msgstr "Пристрій недоступний або доступ скасовано."
+
+msgid "The linked Zabbix host is missing or inaccessible."
+msgstr "Пов’язаний вузол Zabbix відсутній або недоступний."
+
+msgid "The main Zabbix host must exist and belong to a host group."
+msgstr "Основний вузол Zabbix має існувати та належати до групи вузлів."
+
+msgid "The main host cannot also be a dependent ICMP host."
+msgstr "Основний вузол не може одночасно бути залежним ICMP-вузлом."
+
+msgid "The main host cannot also be a dependent host."
+msgstr "Основний вузол не може одночасно бути залежним."
+
+msgid "The main host cannot also be dependent."
+msgstr "Основний вузол не може одночасно бути залежним."
+
+msgid "The recurrence of the period"
+msgstr "Періодичність"
+
+msgid "The recurrence of the period."
+msgstr "Періодичність."
+
+msgid "The scheduler checks every %(interval)s minute(s), as configured in inventory_scheduler_interval_minutes."
+msgstr "Планувальник перевіряє завдання кожні %(interval)s хв. згідно з inventory_scheduler_interval_minutes."
+
+msgid "The scheduler checks once per minute; the shortest supported interval is 1 minute."
+msgstr "Планувальник перевіряє завдання щохвилини; мінімальний інтервал — 1 хвилина."
+
+msgid "The selected parent host must be successfully imported earlier in this batch."
+msgstr "Вибраний батьківський вузол має бути успішно імпортований раніше в цьому пакеті."
+
+msgid "The server has no ICMP Ping template."
+msgstr "На сервері немає шаблону ICMP Ping."
+
+msgid "The target device needs a main host link on this server first."
+msgstr "Спочатку пов’яжіть цільовий пристрій з основним вузлом на цьому сервері."
+
+msgid "The v2 extended inventory templates add ENTITY-MIB hardware, connector candidates and LAG membership. Replaceable modules and PSUs with vendor/model data become installed modules; other hardware becomes inventory items. Console and directional power connector candidates are marked for physical verification. Attached or unambiguous stack-inferred LAG membership is imported; ambiguous and selected-only membership is skipped."
+msgstr "Розширені шаблони v2 додають обладнання ENTITY-MIB, можливі роз’єми та склад LAG. Змінні модулі й блоки живлення з даними виробника та моделі стають установленими модулями; решта — інвентарними компонентами. Консольні роз’єми й роз’єми живлення позначаються для фізичної перевірки. Імпортується явний або однозначно визначений склад LAG; неоднозначні дані й лише вибрані учасники пропускаються."
+
+msgid "Third"
+msgstr "Третій"
+
+msgid "This Maintenance object is missing one or more of the following: Time Period, Zabbix Host Group or Device/Virtual Device Context/Virtual Machine. Please configure these before syncing."
+msgstr "Для обслуговування не задано період, групу вузлів Zabbix або пристрій/віртуальний контекст/ВМ. Задайте відсутні параметри перед синхронізацією."
+
+msgid "This Zabbix host is already linked elsewhere."
+msgstr "Цей вузол Zabbix уже пов’язаний з іншим пристроєм."
+
+msgid "This device has no Zabbix host link."
+msgstr "Пристрій не пов’язано з вузлом Zabbix."
+
+msgid "This device is not linked to a Zabbix host."
+msgstr "Пристрій не пов’язано з вузлом Zabbix."
+
+msgid "This field is required when creating a device."
+msgstr "Поле обов’язкове для створення пристрою."
+
+msgid "This host is missing one or more of the following: Zabbix Server Assignment, Zabbix Host Interface, Zabbix Hostgroup. Please configure these before syncing."
+msgstr "Для вузла не задано сервер Zabbix, інтерфейс вузла або групу вузлів. Задайте відсутні параметри перед синхронізацією."
+
+msgid "This selection expired or is invalid. Select the rows again."
+msgstr "Вибір застарів або недійсний. Виберіть рядки знову."
+
+msgid "Thursday"
+msgstr "Четвер"
+
+msgid "Time of day when the maintenance starts in seconds (0-86400)"
+msgstr "Час початку обслуговування в секундах від початку доби (0–86400)"
+
+msgid "Time period type"
+msgstr "Тип часового періоду"
+
+msgid "Toggle Dropdown"
+msgstr "Відкрити список"
+
+msgid "Token"
+msgstr "Токен"
+
+msgid "Tuesday"
+msgstr "Вівторок"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Type & Recurrence"
+msgstr "Тип і періодичність"
+
+msgid "Type (Full details)"
+msgstr "Тип (докладно)"
+
+msgid "Type Full"
+msgstr "Тип докладно"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "URL A"
+msgstr "URL A"
+
+msgid "URL B"
+msgstr "URL B"
+
+msgid "URL C"
+msgstr "URL C"
+
+msgid "Unable to load the linked host groups and templates."
+msgstr "Не вдалося завантажити групи й шаблони пов’язаного вузла."
+
+msgid "Unable to search Zabbix hosts. Please try again."
+msgstr "Не вдалося знайти вузли Zabbix. Спробуйте ще раз."
+
+msgid "Unable to verify"
+msgstr "Не вдалося перевірити"
+
+msgid "Unlink"
+msgstr "Видалити зв’язок"
+
+msgid "Unlink this NetBox device from the Zabbix host? The Zabbix host will be kept."
+msgstr "Видалити зв’язок пристрою NetBox із вузлом Zabbix? Сам вузол Zabbix буде збережено."
+
+msgid "Unlinked"
+msgstr "Не пов’язано"
+
+msgid "Unlinked hosts only"
+msgstr "Лише непов’язані вузли"
+
+msgid "Unsupported object type: %(objtype)s"
+msgstr "Непідтримуваний тип об’єкта: %(objtype)s"
+
+msgid "Update the currently linked host's groups and templates"
+msgstr "Оновити групи й шаблони поточного пов’язаного вузла"
+
+msgid "Use IP"
+msgstr "Використовувати IP"
+
+msgid "Use Server"
+msgstr "Вибрати сервер"
+
+msgid "Use Zabbix host inventory mode"
+msgstr "Використовуйте режим інвентаризації вузла Zabbix"
+
+msgid "Use combined requests (bulk)"
+msgstr "Використовувати об’єднані запити (bulk)"
+
+msgid "Use default"
+msgstr "Використовувати типове значення"
+
+msgid "Used when creating devices from Zabbix."
+msgstr "Використовується для створення пристроїв із Zabbix."
+
+msgid "Used when no unique existing device type matches Zabbix data."
+msgstr "Використовується, якщо дані Zabbix не дають змоги однозначно вибрати наявний тип пристрою."
+
+msgid "Used when no unique existing role matches Zabbix data."
+msgstr "Використовується, якщо дані Zabbix не дають змоги однозначно вибрати наявну роль."
+
+msgid "User"
+msgstr "Користувач"
+
+msgid "Username"
+msgstr "Ім’я користувача"
+
+msgid "Validate HTTPS Certificate"
+msgstr "Перевіряти HTTPS-сертифікат"
+
+msgid "Value"
+msgstr "Значення"
+
+msgid "Vault secret"
+msgstr "Секрет сховища"
+
+msgid "Vendor"
+msgstr "Виробник"
+
+msgid "Virtual Device Context"
+msgstr "Віртуальний контекст пристрою"
+
+msgid "Virtual Machine"
+msgstr "Віртуальна машина"
+
+msgid "Visible name"
+msgstr "Відображувана назва"
+
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "Wednesday"
+msgstr "Середа"
+
+msgid "Weekly"
+msgstr "Щотижня"
+
+msgid "Window"
+msgstr "Вікно"
+
+msgid "With data collection"
+msgstr "Із збиранням даних"
+
+msgid "Without data collection"
+msgstr "Без збирання даних"
+
+msgid "Yes"
+msgstr "Так"
+
+msgid "You do not have permission to edit host assignments."
+msgstr "Немає прав на зміну призначень вузла."
+
+msgid "ZIP"
+msgstr "Поштовий індекс"
+
+msgid "Zabbix"
+msgstr "Zabbix"
+
+msgid "Zabbix Configuration Group"
+msgstr "Група конфігурації Zabbix"
+
+msgid "Zabbix Configuration Group Assignment"
+msgstr "Призначення групи конфігурації Zabbix"
+
+msgid "Zabbix Configuration Group Assignments"
+msgstr "Призначення груп конфігурації Zabbix"
+
+msgid "Zabbix Configuration Groups"
+msgstr "Групи конфігурації Zabbix"
+
+msgid "Zabbix Connector"
+msgstr "Конектор Zabbix"
+
+msgid "Zabbix Host Interface"
+msgstr "Інтерфейс вузла Zabbix"
+
+msgid "Zabbix Host Interfaces"
+msgstr "Інтерфейси вузла Zabbix"
+
+msgid "Zabbix Host Inventories"
+msgstr "Інвентарні дані вузлів Zabbix"
+
+msgid "Zabbix Host Inventory"
+msgstr "Інвентарні дані вузла Zabbix"
+
+msgid "Zabbix Hostgroup"
+msgstr "Група вузлів Zabbix"
+
+msgid "Zabbix Hostgroup Assignment"
+msgstr "Призначення групи вузлів Zabbix"
+
+msgid "Zabbix Hostgroup Assignments"
+msgstr "Призначення груп вузлів Zabbix"
+
+msgid "Zabbix Hostgroups"
+msgstr "Групи вузлів Zabbix"
+
+msgid "Zabbix Macro"
+msgstr "Макрос Zabbix"
+
+msgid "Zabbix Macro Assignment"
+msgstr "Призначення макросу Zabbix"
+
+msgid "Zabbix Macro Assignments"
+msgstr "Призначення макросів Zabbix"
+
+msgid "Zabbix Macros"
+msgstr "Макроси Zabbix"
+
+msgid "Zabbix Maintenance"
+msgstr "Обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Object Assignment"
+msgstr "Призначення об’єкта обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Object Assignments"
+msgstr "Призначення об’єктів обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Period"
+msgstr "Період обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Periods"
+msgstr "Періоди обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Tag Assignment"
+msgstr "Призначення тегу обслуговування Zabbix"
+
+msgid "Zabbix Maintenance Tag Assignments"
+msgstr "Призначення тегів обслуговування Zabbix"
+
+msgid "Zabbix Maintenance window"
+msgstr "Вікно обслуговування Zabbix"
+
+msgid "Zabbix Maintenance windows"
+msgstr "Вікна обслуговування Zabbix"
+
+msgid "Zabbix Proxies"
+msgstr "Проксі Zabbix"
+
+msgid "Zabbix Proxy"
+msgstr "Проксі Zabbix"
+
+msgid "Zabbix Proxy Group"
+msgstr "Група проксі Zabbix"
+
+msgid "Zabbix Proxy Groups"
+msgstr "Групи проксі Zabbix"
+
+msgid "Zabbix Proxygroup"
+msgstr "Група проксі Zabbix"
+
+msgid "Zabbix Server"
+msgstr "Сервер Zabbix"
+
+msgid "Zabbix Server (ID)"
+msgstr "Сервер Zabbix (ID)"
+
+msgid "Zabbix Server (name)"
+msgstr "Сервер Zabbix (назва)"
+
+msgid "Zabbix Server Assignment"
+msgstr "Призначення сервера Zabbix"
+
+msgid "Zabbix Server Assignments"
+msgstr "Призначення серверів Zabbix"
+
+msgid "Zabbix Servers"
+msgstr "Сервери Zabbix"
+
+msgid "Zabbix Stats"
+msgstr "Статистика Zabbix"
+
+msgid "Zabbix Tag"
+msgstr "Тег Zabbix"
+
+msgid "Zabbix Tag Assignment"
+msgstr "Призначення тегу Zabbix"
+
+msgid "Zabbix Tag Assignments"
+msgstr "Призначення тегів Zabbix"
+
+msgid "Zabbix Tags"
+msgstr "Теги Zabbix"
+
+msgid "Zabbix Template"
+msgstr "Шаблон Zabbix"
+
+msgid "Zabbix Template Assignment"
+msgstr "Призначення шаблону Zabbix"
+
+msgid "Zabbix Template Assignments"
+msgstr "Призначення шаблонів Zabbix"
+
+msgid "Zabbix Templates"
+msgstr "Шаблони Zabbix"
+
+msgid "Zabbix agent"
+msgstr "Агент Zabbix"
+
+msgid "Zabbix host"
+msgstr "Вузол Zabbix"
+
+msgid "Zabbix host check:"
+msgstr "Перевірка вузла Zabbix:"
+
+msgid "Zabbix host link"
+msgstr "Зв’язок із вузлом Zabbix"
+
+msgid "Zabbix inventory sync"
+msgstr "Синхронізація інвентарних даних Zabbix"
+
+msgid "Zabbix inventory sync settings"
+msgstr "Налаштування синхронізації інвентарних даних Zabbix"
+
+msgid "Zabbix inventory sync settings saved."
+msgstr "Налаштування синхронізації інвентарних даних Zabbix збережено."
+
+msgid "Zabbix removal failed; the NetBox link was kept: %(value0)s"
+msgstr "Не вдалося видалити вузол із Zabbix; зв’язок NetBox збережено: %(value0)s"
+
+msgid "Zabbix server"
+msgstr "Сервер Zabbix"
+
+msgid "Zabbox Host Inventory can only be assigned to one object."
+msgstr "Інвентарні дані вузла Zabbix можна призначити лише одному об’єкту."
+
+msgid "and set the host's SNMP inventory template to collect model/vendor and serial. Inventory sync reads the SNMP snapshot item keys from the attached combined template."
+msgstr "і налаштуйте SNMP-шаблон вузла для збору моделі, виробника та серійного номера. Синхронізація читає ключі знімків SNMP із доданого набору шаблонів."
+
+msgid "authNoPriv"
+msgstr "authNoPriv"
+
+msgid "authPriv"
+msgstr "authPriv"
+
+msgid "configured default "
+msgstr "Типове значення: "
+
+msgid "device type"
+msgstr "Тип пристрою"
+
+msgid "device type matched Zabbix model/vendor: "
+msgstr "Тип пристрою знайдено за моделлю/виробником Zabbix: "
+
+msgid "device/interface name"
+msgstr "ім’я пристрою/інтерфейсу"
+
+msgid "e.g., 30s, 1m; must be between 10s and 15m"
+msgstr "Наприклад, 30s, 1m; допустимо від 10s до 15m"
+
+msgid "interface IP"
+msgstr "IP інтерфейсу"
+
+msgid "manufacturer: "
+msgstr "виробник: "
+
+msgid "name"
+msgstr "Назва"
+
+msgid "noAuthNoPriv"
+msgstr "noAuthNoPriv"
+
+msgid "role"
+msgstr "Роль"
+
+msgid "role matched Zabbix tags/inventory/templates/groups"
+msgstr "Роль знайдено за тегами, інвентарними даними, шаблонами або групами Zabbix"
+
+msgid "serial number"
+msgstr "Серійний номер"
+
+msgid "site"
+msgstr "Майданчик"
+
+msgid "with Standard SNMP Interface IPv4 Inventory and the Q-BRIDGE FDB template."
+msgstr "із шаблонами Standard SNMP Interface IPv4 Inventory та Q-BRIDGE FDB."
+
+msgid "with the attached Cisco Interface Inventory and Cisco BRIDGE FDB templates."
+msgstr "із доданими шаблонами Cisco Interface Inventory та Cisco BRIDGE FDB."
+
+msgid "with the standard interface/IP and Q-BRIDGE FDB templates."
+msgstr "зі стандартними шаблонами інтерфейсів/IP та Q-BRIDGE FDB."
+
+msgid "“Active till” must be later than “Active since”."
+msgstr "Завершення активності має бути пізніше за її початок."
+
+msgid "Every week(s)"
+msgstr "Кожні (тижнів)"
+
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgid "Available"
+msgstr "Доступний"
+
+msgid "Unavailable"
+msgstr "Недоступний"
+
+msgid "Unreachable"
+msgstr "Не відповідає"
+
+msgid "Enter a valid URL."
+msgstr "Введіть коректний URL."
+
+msgid "Enter a valid HTTP or HTTPS URL."
+msgstr "Введіть коректний URL HTTP або HTTPS."

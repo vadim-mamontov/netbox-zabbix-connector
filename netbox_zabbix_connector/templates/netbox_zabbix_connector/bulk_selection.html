@@ -1,0 +1,44 @@
+{% extends 'base/layout.html' %}
+{% load i18n %}
+
+{% block title %}{% if direction == 'to' %}{% translate 'Sync to Zabbix' %}{% else %}{% translate 'Sync from Zabbix' %}{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if direction == 'to' %}{% translate 'Sync to Zabbix' %}{% else %}{% translate 'Sync from Zabbix' %}{% endif %}</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="get" class="card card-body mb-3"><div class="row g-3">
+ <div class="col-md-4"><label class="form-label" for="bulk-server">{% translate "Zabbix server" %}</label><select class="form-select" name="server" id="bulk-server">{% for item in servers %}<option value="{{ item.pk }}" {% if item.pk == server.pk %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div>
+ <div class="col-md-4"><label class="form-label" for="q">{% translate "Name / search" %}</label><input class="form-control" id="q" name="q" value="{{ filters.q }}"></div>
+ <div class="col-md-4"><label class="form-label" for="serial">{% translate "Serial number" %}</label><input class="form-control" id="serial" name="serial" value="{{ filters.serial }}"></div>
+ {% if direction == 'to' %}
+ <div class="col-md-3"><label class="form-label" for="site_id">{% translate "Site" %}</label><select class="form-select" id="site_id" name="site_id"><option value="">{% translate "All" %}</option>{% for item in sites %}<option value="{{ item.pk }}" {% if filters.site_id == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+ <div class="col-md-3"><label class="form-label" for="role_id">{% translate "Role" %}</label><select class="form-select" id="role_id" name="role_id"><option value="">{% translate "All" %}</option>{% for item in roles %}<option value="{{ item.pk }}" {% if filters.role_id == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+ <div class="col-md-3"><label class="form-label" for="status">{% translate "Status" %}</label><select class="form-select" id="status" name="status"><option value="">{% translate "All" %}</option><option value="active" {% if filters.status == 'active' %}selected{% endif %}>{% translate "Active" %}</option><option value="planned" {% if filters.status == 'planned' %}selected{% endif %}>{% translate "Planned" %}</option><option value="offline" {% if filters.status == 'offline' %}selected{% endif %}>{% translate "Offline" %}</option><option value="staged" {% if filters.status == 'staged' %}selected{% endif %}>{% translate "Staged" %}</option><option value="failed" {% if filters.status == 'failed' %}selected{% endif %}>{% translate "Failed" %}</option></select></div>
+ <div class="col-md-3"><label class="form-label" for="linked">{% translate "Link status" %}</label><select class="form-select" id="linked" name="linked"><option value="">{% translate "All" %}</option><option value="yes" {% if filters.linked == 'yes' %}selected{% endif %}>{% translate "Linked" %}</option><option value="no" {% if filters.linked == 'no' %}selected{% endif %}>{% translate "Unlinked" %}</option></select></div>
+ {% else %}
+ <div class="col-md-8"><label class="form-label" for="filter-hostgroups">{% translate "Host groups" %}</label><select class="form-select" id="filter-hostgroups" name="hostgroups" multiple>{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.groupid in selected_hostgroups %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select><small class="text-muted">{% translate "Match any selected group. Leave empty for all groups." %}</small></div>
+ <div class="col-md-4 d-flex align-items-center"><label class="form-check"><input class="form-check-input" type="checkbox" name="unlinked_only" value="1" {% if filters.unlinked_only == '1' %}checked{% endif %}> {% translate "Unlinked hosts only" %}</label></div>
+ <div class="col-md-3"><label class="form-label" for="ip">{% translate "IP contains" %}</label><input class="form-control" id="ip" name="ip" value="{{ filters.ip }}"></div>
+ <div class="col-md-3"><label class="form-label" for="tag">{% translate "Tag name" %}</label><input class="form-control" id="tag" name="tag" value="{{ filters.tag }}"></div>
+ <div class="col-md-3"><label class="form-label" for="tag_value">{% translate "Tag value" %}</label><input class="form-control" id="tag_value" name="tag_value" value="{{ filters.tag_value }}"></div>
+ <div class="col-md-3"><label class="form-label" for="kind">{% translate "Host type" %}</label><select class="form-select" id="kind" name="kind"><option value="">{% translate "All" %}</option><option value="main" {% if filters.kind == 'main' %}selected{% endif %}>{% translate "Main" %}</option><option value="icmp" {% if filters.kind == 'icmp' %}selected{% endif %}>{% translate "ICMP" %}</option></select></div>
+ {% endif %}
+ <div class="col-12"><button type="submit" class="btn btn-primary">{% translate "Filter" %}</button></div>
+</div></form>
+<form method="post" id="bulk-selection">{% csrf_token %}<input type="hidden" name="server" value="{{ server.pk }}">
+ <div class="d-flex align-items-center gap-3 mb-3"><button class="btn btn-success" {% if not server %}disabled{% endif %}>{% if direction == 'to' %}{% translate 'Go to Sync to Zabbix parameters' %}{% else %}{% translate 'Go to Sync from Zabbix parameters' %}{% endif %}</button><span id="selected-count" role="status">{% translate "0 selected" %}</span></div>
+ <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="select_all_filtered" value="1" id="all-filtered"> {% blocktranslate with value0=items|length %}Select all {{ value0 }} rows matching the current filters{% endblocktranslate %}</label>
+ <div class="table-responsive"><table class="table table-hover"><thead><tr><th><input class="form-check-input" type="checkbox" id="check-all" aria-label="{% translate 'Check all filtered rows' %}"></th><th>{% translate "Name" %}</th><th>{% if direction == 'to' %}{% translate "Site / role" %}{% else %}{% translate "Technical host name" %}{% endif %}</th><th>{% translate "IP addresses" %}</th><th>{% translate "Serial number" %}</th><th>{% if direction == 'from' %}{% translate "Polling type" %}{% else %}{% translate "Type" %}{% endif %}</th></tr></thead>
+ <tbody>{% for item in items %}<tr><td><input class="form-check-input row-check" type="checkbox" name="selected" value="{{ item.id }}" aria-label="Select {{ item.name }}"></td><td>{{ item.name }}</td><td>{{ item.detail }}</td><td>{{ item.ips }}</td><td>{{ item.serial }}</td><td>{% if direction == 'from' %}{{ item.polling_type }}{% else %}{% translate "Device" %}{% endif %}</td></tr>{% empty %}<tr><td colspan="6">{% translate "No matching rows." %}</td></tr>{% endfor %}</tbody></table></div>
+ <button class="btn btn-success" {% if not server %}disabled{% endif %}>{% if direction == 'to' %}{% translate 'Go to Sync to Zabbix parameters' %}{% else %}{% translate 'Go to Sync from Zabbix parameters' %}{% endif %}</button>
+</form>
+<script>
+(() => {
+ const form=document.getElementById('bulk-selection'), boxes=[...form.querySelectorAll('.row-check')], all=document.getElementById('check-all'), filtered=document.getElementById('all-filtered');
+ function count(){const n=boxes.filter(box=>box.checked).length; document.getElementById('selected-count').textContent=n+'{% translate " selected" as suffix_text %}{{ suffix_text|escapejs }}';all.checked=n>0&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length;}
+ all.addEventListener('change',()=>{boxes.forEach(box=>box.checked=all.checked);filtered.checked=all.checked;count();});
+ filtered.addEventListener('change',()=>{boxes.forEach(box=>box.checked=filtered.checked);count();});
+ boxes.forEach(box=>box.addEventListener('change',()=>{filtered.checked=false;count();}));
+ form.addEventListener('submit',event=>{const selected=boxes.filter(box=>box.checked).map(box=>box.value);if(!selected.length){event.preventDefault();return;} const input=document.createElement('input');input.type='hidden';input.name='selected_json';input.value=JSON.stringify(selected);form.append(input);boxes.forEach(box=>box.disabled=true);});
+})();
+</script>
+{% endblock %}

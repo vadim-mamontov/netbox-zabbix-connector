@@ -3,7 +3,7 @@
 The plugin is configuration to do exactly what you want, by means of the plugin settings. As described in the [installation instructions](installation.md)), the default configuration is as follows:
 
 ```python
-"nbxsync": {
+"netbox_zabbix_connector": {
     'sot': {
         'proxygroup': 'netbox',
         'proxy': 'netbox',
@@ -113,13 +113,15 @@ The plugin is configuration to do exactly what you want, by means of the plugin 
 
 ### Source of Truth
 
-The `sot` key determines which system is the Source of Truth: `netbox` or `zabbix`. And as such, which way the sync works. If the SoT is Netbox, data will be synschronized from Netbox to Zabbix. If the SoT is Zabbix, data is synchronized from Zabbix to Netbox - if and where possible (Zabbix doesn't expose all information).
+The `sot` key determines which system is the Source of Truth: 
+etbox` or `zabbix`. And as such, which way the sync works. If the SoT is Netbox, data will be synschronized from Netbox to Zabbix. If the SoT is Zabbix, data is synchronized from Zabbix to Netbox - if and where possible (Zabbix doesn't expose all information).
 
 ### Statusmapping
 
 The `statusmapping` key influences how certain statusses are interpreted and used. The two models that are to be synchronized are Devices and Virtual Machines. Each of these can be configurated independently of eachother for maximum flexibility.
 
-The key is the `netbox` status whilst the value is the action to be taken in Zabbix.
+The key is the 
+etbox` status whilst the value is the action to be taken in Zabbix.
 
 ### Actions
 
@@ -141,7 +143,8 @@ If a host has this status, it is enabled in Zabbix, but a maintenance period wil
 
 #### enabled_no_alerting
 
-If a host has this status, it is enabled in Zabbix, but it will have a tag with the value "1" appended. By default this tag will be set to 'NO_ALERTING', but this is configurable using the `no_alerting_tag` configuration. This allows for configuration in Zabbix to disable alerting (see [https://www.zabbix.com/documentation/current/en/manual/config/notifications/action])
+If a host has this status, it is enabled in Zabbix, but it will have a tag with the value "1" appended. By default this tag will be set to 'NO_ALERTING', but this is configurable using the 
+o_alerting_tag` configuration. This allows for configuration in Zabbix to disable alerting (see [https://www.zabbix.com/documentation/current/en/manual/config/notifications/action])
 
 ### backgroundsync
 
@@ -194,7 +197,7 @@ See [Zabbix Maintenance](zabbixmaintenance.md) for details.
 
 ### trigger_dependencies
 
-When enabled, nbxSync updates Zabbix trigger dependencies after a successful device host sync. The feature uses NetBox cabling and ordered dependency levels to build dependency chains such as:
+When enabled, NetBoxZabbixConnector updates Zabbix trigger dependencies after a successful device host sync. The feature uses NetBox cabling and ordered dependency levels to build dependency chains such as:
 
 ```text
 access point trigger -> switch trigger -> gateway/firewall trigger
@@ -208,17 +211,18 @@ Both pieces are required:
 - Interface cabling decides which directly connected devices are considered.
 - The order of `levels` decides dependency direction. Lower levels depend on directly connected higher levels.
 
-For example, an access point role named `Wireless AP` will not match the defaults unless you add `wireless ap` or the role slug to the access point level's `roles`. A device with a matching role but no connected higher-level neighbor is skipped because nbxSync cannot determine its upstream dependency.
+For example, an access point role named `Wireless AP` will not match the defaults unless you add `wireless ap` or the role slug to the access point level's `roles`. A device with a matching role but no connected higher-level neighbor is skipped because NetBoxZabbixConnector cannot determine its upstream dependency.
 
 | Key        | Default | Description |
 |------------|---------|-------------|
 | `enabled`  | `False` | Enable trigger dependency updates after host sync |
 | `levels`   | AP, switch, gateway/firewall | Ordered from lowest child to highest parent |
-| `name`     | Level-specific | Human-readable level name used for configuration clarity |
+| 
+ame`     | Level-specific | Human-readable level name used for configuration clarity |
 | `roles`    | Level-specific role tokens | NetBox device role names/slugs that belong to this level |
 | `trigger_description` | Level-specific trigger name | Zabbix trigger description on hosts in this level |
 
-The default levels are ordered as access point, switch, gateway/firewall. With those defaults, a connected access point depends on its connected switch, and a connected switch depends on its connected gateway or firewall. Cable direction does not matter; nbxSync looks at directly connected devices and uses the level order to decide which device is the child and which device is the parent.
+The default levels are ordered as access point, switch, gateway/firewall. With those defaults, a connected access point depends on its connected switch, and a connected switch depends on its connected gateway or firewall. Cable direction does not matter; NetBoxZabbixConnector looks at directly connected devices and uses the level order to decide which device is the child and which device is the parent.
 
 To support more device types or vendor-specific role names, add their NetBox role names or slugs to the appropriate level. To support a different hierarchy, add or reorder levels from lowest child to highest parent.
 
@@ -240,7 +244,7 @@ Is defined in seconds; defaults to 3600 (1 hour)
 ### snmpconfig
 
 Controls which Zabbix host macro names are used to push SNMP credentials
-onto hosts. When a `ZabbixHostInterface` of type SNMP has `snmp_pushcommunity`  enabled, nbxSync automatically creates host macros on the Zabbix host carrying  the SNMP community string or SNMPv3 passphrases.
+onto hosts. When a `ZabbixHostInterface` of type SNMP has `snmp_pushcommunity`  enabled, NetBoxZabbixConnector automatically creates host macros on the Zabbix host carrying  the SNMP community string or SNMPv3 passphrases.
 
 | Key              | Default             | Description                                         |
 |------------------|---------------------|-----------------------------------------------------|
@@ -254,7 +258,7 @@ If you also define a `ZabbixMacroAssignment` with the same macro name on a  devi
 
 ### attach_objtag
 
-When `True` (the default), nbxSync automatically pushes two tags onto every Zabbix host it syncs:
+When `True` (the default), NetBoxZabbixConnector automatically pushes two tags onto every Zabbix host it syncs:
 
 - A tag named by `objtag_type` containing the NetBox object type (e.g. `device`, `virtualmachine`, `virtualdevicecontext`).
 - A tag named by `objtag_id` containing the NetBox object's database ID.
@@ -264,8 +268,10 @@ These tags allow you to navigate from a Zabbix host back to the corresponding  N
 | Key             | Default   | Description                         |
 |-----------------|-----------|-------------------------------------|
 | `attach_objtag` | `True`    | Enable or disable auto-tagging      |
-| `objtag_type`   | `nb_type` | Tag name for the NetBox object type |
-| `objtag_id`     | `nb_id`   | Tag name for the NetBox object ID   |
+| `objtag_type`   | 
+b_type` | Tag name for the NetBox object type |
+| `objtag_id`     | 
+b_id`   | Tag name for the NetBox object ID   |
 
 ### custom_field_hostname and custom_field_display_name
 You can use these fields to map the connection between NetBox and the Zabbix hostname and display name. The device name is used as the default.
@@ -279,3 +285,8 @@ Two separate `sync_enabled` flags control whether synchronization to Zabbix is a
 **On `ZabbixServerAssignment`**: disabling this stops synchronization for that specific device/VM assignment only. Other assignments to the same or different Zabbix servers are unaffected.
 
 Both flags must be `True` for a sync to proceed. The "Sync Status" column on the Zabbix Server Assignments list shows a green check only when both the assignment and its server are enabled.
+
+### Inventory scheduler check interval
+
+Set inventory_scheduler_interval_minutes in PLUGINS_CONFIG['netbox_zabbix_connector'] to an integer from 1 to 10080 (default 1). This controls how often the NetBox system job checks whether inventory synchronization is due. Restart NetBox and its workers after changing this configuration. The menu's Run interval controls the time between inventory runs; starts are rounded to the next scheduler check.
+

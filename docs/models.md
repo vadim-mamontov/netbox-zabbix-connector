@@ -12,7 +12,8 @@ This model represents the Zabbix Server where objects are synced from / to.
 
 | Field                | Type         | Description                                                       |
 |----------------------|--------------|-------------------------------------------------------------------|
-| `name`               | CharField    | Friendly name of the server                                       |
+| 
+ame`               | CharField    | Friendly name of the server                                       |
 | `description`        | CharField    | Optional description                                              |
 | `url`                | URLField     | Full API endpoint URL                                             |
 | `token`              | CharField    | API token for authentication                                      |
@@ -30,7 +31,8 @@ Maps a template defined in Zabbix.
 
 | Field                    | Type         | Description                              |
 |--------------------------|--------------|------------------------------------------|
-| `name`                   | CharField    | Template name                            |
+| 
+ame`                   | CharField    | Template name                            |
 | `templateid`             | IntegerField | ID in Zabbix                             |
 | `zabbixserver`           | ForeignKey   | Associated `ZabbixServer`                |
 | `interface_requirements` | ArrayField   | Required interface types for application |

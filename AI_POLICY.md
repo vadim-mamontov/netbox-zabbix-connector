@@ -1,6 +1,6 @@
-# nbxSync - AI Policy
+# NetBoxZabbixConnector - AI Policy
 
-We support using AI (i.e., LLMs) as tools when contributing to nbxSync. However, you are responsible for any contributions you submit, and we are responsible for any contributions we merge and release. We hold a high bar for all contributions to nbxSync.
+We support using AI (i.e., LLMs) as tools when contributing to NetBoxZabbixConnector. However, you are responsible for any contributions you submit, and we are responsible for any contributions we merge and release. We hold a high bar for all contributions to NetBoxZabbixConnector.
 
 Our maintainers dedicate their time and expertise to reviewing contributions. Submitting AI-generated content that you have not personally reviewed and understood wastes that time and will not be accepted.
 
@@ -30,4 +30,4 @@ All contributions must be reviewed and understood by the contributor before subm
 
 ## Enforcement
 
-Contributions that do not follow this policy will be closed. Repeated violations may result in being blocked from contributing to nbxSync. If you believe your contribution was closed in error, you are welcome to reach out to a maintainer to discuss.
+Contributions that do not follow this policy will be closed. Repeated violations may result in being blocked from contributing to NetBoxZabbixConnector. If you believe your contribution was closed in error, you are welcome to reach out to a maintainer to discuss.

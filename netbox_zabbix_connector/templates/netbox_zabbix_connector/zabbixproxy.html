@@ -1,0 +1,150 @@
+{% extends template_extends|default:'generic/object.html' %}
+{% load i18n %}
+
+{% load buttons %}
+{% load custom_links %}
+{% load helpers %}
+{% load perms %}
+{% load static %}
+{% load plugins %}
+{% load render_table from django_tables2 %}
+{% block content %}
+    <div class="row">
+        <div class="col col-md-6">
+            <div class="card">
+                <h5 class="card-header">{% translate "Zabbix Proxy" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Name" %}</td>
+                        <td>{{ object.name }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Proxy Group" %}</td>
+                        <td>{{ object.proxygroup|linkify }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Operating mode" %}</td>
+                        <td>{{ object.get_operating_mode_display }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Server" %}</td>
+                        <td>{{ object.zabbixserver|linkify }}</td>
+                    </tr>
+                    {% if object.operating_mode == ZabbixProxyTypeChoices.ACTIVE %}
+                        <tr>
+                            <td>{% translate "Local Address" %}</td>
+                            <td>{{ object.local_address }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Local Port" %}</td>
+                            <td>{{ object.local_port }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Allowed Address" %}</td>
+                            <td>
+                                <ul>
+                                    {% for address in object.allowed_addresses %}<li>{{ address }}</li>{% endfor %}
+                                </ul>
+                            </td>
+                        </tr>
+                    {% endif %}
+                    {% if object.operating_mode == ZabbixProxyTypeChoices.PASSIVE %}
+                        <tr>
+                            <td>{% translate "Address" %}</td>
+                            <td>{{ object.address }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Port" %}</td>
+                            <td>{{ object.port }}</td>
+                        </tr>
+                    {% endif %}
+                </table>
+            </div>
+            {% plugin_left_page object %}
+            {% include 'inc/panels/tags.html' %}
+        </div>
+        <div class="col col-md-6">
+            <div class="card">
+                <h5 class="card-header">{% translate "Encryption" %}</h5>
+                <table class="table table-hover attr-table">
+                    {% if object.operating_mode == ZabbixProxyTypeChoices.ACTIVE %}
+                        <tr>
+                            <td>{% translate "Connections from proxy" %}</td>
+                            <td>{{ object.get_tls_accept_display|join:", " }}</td>
+                        </tr>
+                    {% endif %}
+                    {% if object.operating_mode == ZabbixProxyTypeChoices.PASSIVE %}
+                        <tr>
+                            <td>{% translate "Connections to proxy" %}</td>
+                            <td>{{ object.get_tls_connect_display }}</td>
+                        </tr>
+                    {% endif %}
+                    {% if ZabbixTLSChoices.PSK in object.tls_accept or object.tls_connect == ZabbixTLSChoices.PSK %}
+                        <tr>
+                            <td>{% translate "PSK Identity" %}</td>
+                            <td>{{ object.tls_psk_identity }}</td>
+                        </tr>
+                    {% endif %}
+                    {% if ZabbixTLSChoices.CERT in object.tls_accept or object.tls_connect == ZabbixTLSChoices.CERT %}
+                        <tr>
+                            <td>{% translate "Certificate Issuer" %}</td>
+                            <td>{{ object.tls_issuer }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Certificate Subject" %}</td>
+                            <td>{{ object.tls_subject }}</td>
+                        </tr>
+                    {% endif %}
+                </table>
+            </div>
+            {% if object.custom_timeouts == 1 %}
+                <div class="card">
+                    <h5 class="card-header">{% translate "Custom Timeouts" %}</h5>
+                    <table class="table table-hover attr-table">
+                        <tr>
+                            <td>{% translate "Zabbix agent" %}</td>
+                            <td>{{ object.timeout_zabbix_agent }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Simple check" %}</td>
+                            <td>{{ object.timeout_simple_check }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "SNMP agent" %}</td>
+                            <td>{{ object.timeout_snmp_agent }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "External check" %}</td>
+                            <td>{{ object.timeout_external_check }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Database monitor" %}</td>
+                            <td>{{ object.timeout_db_monitor }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "HTTP agent" %}</td>
+                            <td>{{ object.timeout_http_agent }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "SSH agent" %}</td>
+                            <td>{{ object.timeout_ssh_agent }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "TELNET agent" %}</td>
+                            <td>{{ object.timeout_telnet_agent }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Script" %}</td>
+                            <td>{{ object.timeout_script }}</td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Browser" %}</td>
+                            <td>{{ object.timeout_browser }}</td>
+                        </tr>
+                    </table>
+                </div>
+            {% endif %}
+            {% plugin_right_page object %}
+        </div>
+    </div>
+{% endblock %}

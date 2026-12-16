@@ -1,0 +1,51 @@
+{% extends template_extends|default:'generic/object.html' %}
+{% load i18n %}
+
+{% load buttons %}
+{% load custom_links %}
+{% load helpers %}
+{% load perms %}
+{% load static %}
+{% load render_table from django_tables2 %}
+{% load plugins %}
+{% block content %}
+    {% if linked_host_statuses %}
+        <div class="row">
+            <div class="col col-md-12">
+                <div class="card">
+                    <h2 class="card-header">{% translate "Linked Zabbix host status" %}</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th>{% translate "Host" %}</th><th>{% translate "ICMP" %}</th><th>{% translate "SNMP" %}</th><th>{% translate "Agent" %}</th><th>{% translate "IPMI" %}</th><th>{% translate "JMX" %}</th></tr></thead>
+                            <tbody>{% for status in linked_host_statuses %}<tr><td>{{ status.link.name|default:status.link.host }}</td><td>{% translate status.icmp %}</td><td>{% translate status.snmp %}</td><td>{% translate status.agent %}</td><td>{% translate status.ipmi %}</td><td>{% translate status.jmx %}</td></tr>{% endfor %}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+    <div class="row">
+        <div class="col col-md-12">
+            <div class="card">
+                <h2 class="card-header">{% translate "Problems" %}</h2>
+                <div hx-target="#problems"
+                     hx-swap="innerHTML"
+                     hx-get="{% url 'plugins:netbox_zabbix_connector:zabbixhost_problems' objtype=object|meta:'model_name' pk=object.pk %}"
+                     hx-trigger="load, every 15s"></div>
+                <div id="problems"></div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col col-md-12">
+            <div class="card">
+                <h2 class="card-header">{% translate "Events (last 15)" %}</h2>
+                <div hx-target="#events"
+                     hx-swap="innerHTML"
+                     hx-get="{% url 'plugins:netbox_zabbix_connector:zabbixhost_events' objtype=object|meta:'model_name' pk=object.pk %}"
+                     hx-trigger="load, every 15s"></div>
+                <div id="events"></div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

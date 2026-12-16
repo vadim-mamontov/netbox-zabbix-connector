@@ -1,94 +1,54 @@
-# nbxSync – NetBox ⇄ Zabbix Integration
+# NetBox Zabbix Connector
 
-**Integrate Netbox as Source of Truth with Zabbix as Monitoring Solution**
+Testing release **0.1.19**, forked from [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync). Targets NetBox **4.7.x**; exercised on NetBox **4.7.6** and Zabbix **7.0.32**. Testing releases are distributed through GitHub as wheels and source archives; this fork is not published to PyPI.
 
-![CI](https://github.com/OpensourceICTSolutions/nbxsync/actions/workflows/ci.yml/badge.svg)
-![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/bvbaekel/1a1cf04e63a52d5497edd6e0a564ec2b/raw/4a293f964b246091d1fd943629408dbb7d9f597f/cov.json)
-![Python](https://img.shields.io/badge/Python-3.12-blue.svg)
-![NetBox](https://img.shields.io/badge/NetBox-4.2|4.3|4.4|4.5-blue.svg)
+## Features
 
----
+- Link NetBox devices to existing Zabbix hosts or create hosts, with dependent ICMP hosts and distinguishing tags.
+- Bulk Sync to Zabbix and Sync from Zabbix, plus Zabbix Stats on devices.
+- Scheduled inventory import preserving device names, with vendor/model, serial, interfaces, configured IPv4 addresses and MACs.
+- v2 ENTITY-MIB hardware import: replaceable modules/PSUs with vendor/model become installed Modules; other hardware becomes Inventory Items.
+- Console/power connector candidates marked for physical verification, and attached or unambiguous stack-inferred LAG membership.
+- Configurable scheduler check interval and menu-controlled inventory run interval.
 
-## Description
+## Documentation
 
-nbxSync seamlessly integrates Netbox with Zabbix.
+Read the [plugin goals, workflow and user manual](docs/user_manual.md) for setup, linking, bulk import, inventory settings, templates, parallel jobs, Change Log and troubleshooting.
 
-With nbxSync you can:
-✅ Create and manage all your devices in NetBox (your single source of truth)
-✅ Automatically sync devices to Zabbix for monitoring
-✅ Save time, reduce errors, and ensure consistent, up-to-date monitoring data
+## Install and test
 
-This plugin bridges the gap between network/source-of-truth documentation and infrastructure monitoring – something many teams have been asking for.
+Follow [Docker and Debian venv installation instructions](docs/installation.md). They cover package installation, configuration, migration, static files, workers, Zabbix setup, first-run checks and upgrades. See [release notes](RELEASE.md) and [bulk workflow guide](docs/bulk_synchronization.md).
 
-💡 If you’re running both NetBox and Zabbix, this is the missing link you’ve been waiting for.
+The [combined Zabbix 7.0 v2 inventory template](zabbix_templates/combined-snmp-inventory-zabbix-7.0-v2.yaml) is included. Import it into Zabbix, link the relevant collection templates and wait for current JSON snapshots before testing inventory synchronization.
 
-## Compatibility
+## Operational limits
 
-| Release | Minimum NetBox Version | Maximum NetBox Version | Zabbix LTS Versions |
-| ------- | ---------------------- | ---------------------- | ------------------- |
-| 1.0.6   | 4.2.6                  | 4.6.x                  | 7.0 LTS, 8.0 LTS    |
-| 1.0.5   | 4.2.6                  | 4.6.x                  | 7.0 LTS             |
-| 1.0.4   | 4.2.0                  | 4.5.x                  | 7.0 LTS             |
-| 1.0.3   | 4.2.0                  | 4.5.x                  | 7.0 LTS             |
-| 1.0.2   | 4.2.0                  | 4.5.x                  | 7.0 LTS             |
-| 1.0.1   | 4.2.0                  | 4.4.x                  | 7.0 LTS             |
-| 1.0.0   | 4.3.0                  | 4.4.x                  | 7.0 LTS             |
+Each healthy populated JSON table reconciles its own tracked records and can remove its stale components. Missing, empty or failed tables preserve their records. Physical cables are retained when neighbor observations disappear. Connector candidates require physical verification. FDB MAC matches can reflect downstream topology; review imported cables. Unknown/ambiguous LAG membership is skipped. SNMP visibility and hardware details vary by model and access policy.
 
-Maintained Zabbix support follows the lifecycle policy below. The currently covered release series are **7.0 LTS and 8.0 LTS**.
+Inventory defaults to enabled with a 60-minute run interval. The scheduler check interval defaults to one minute and is configured with `inventory_scheduler_interval_minutes` under the plugin's `PLUGINS_CONFIG` entry. The installation guide disables inherited outbound host synchronization for initial testing.
 
-### Zabbix compatibility
+## Build from source
 
-nbxSync maintains backwards compatibility with supported Zabbix LTS release series from **7.0 onwards** through their **End of Limited Support** date, as published in the [Zabbix lifecycle and release policy](https://www.zabbix.com/life_cycle_and_release_policy). This applies to LTS releases. Zabbix 6.4 and earlier are excluded.
-
-Feature releases may also work where their APIs are compatible, but maintaining their backwards compatibility is not part of this commitment.
-
-After a release series reaches that date, future nbxSync releases may drop compatibility with it. See the [Zabbix compatibility policy and support windows](docs/installation.md#zabbix-compatibility).
-
----
-
-## 📦 Installation
-
-### 1. Install the plugin
-
-> [!IMPORTANT]
-> The steps below are for a non-dockerized setup. If you run Netbox in Docker containers, please see [their installation instructions](https://netboxlabs.com/docs/netbox/installation/)
-
-Install using pip
+With Python packaging tools installed:
 
 ```bash
-pip install nbxsync
+python -m build
 ```
 
-### 2. Enable the plugin in `configuration.py`
+## License and upstream attribution
 
-Add to your `PLUGINS` list:
+This project is a modified fork of [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync), originally developed by **Opensource ICT Solutions and the nbxSync contributors**. It is an independent project and is not an official nbxSync release.
 
-```python
-PLUGINS = [
-    'nbxsync',
-    # ... other plugins ...
-]
-```
+The original [GNU Affero General Public License, version 3](LICENSE) is preserved. The fork is distributed under that same license. See [NOTICE](NOTICE) for the upstream revision, modification date and summary of changes.
 
-### 3. Apply migrations and collect static files
+The corresponding source for this fork, including build files, templates and documentation, is available in [this repository](https://github.com/vadim-mamontov/netbox-zabbix-connector). When deploying a modified version for users over a network, provide those users access to the corresponding source of the version they run, as described in section 13 of the license.
 
-```bash
-python3 manage.py migrate
-python3 manage.py collectstatic
-```
+For existing installations, follow [upgrade instructions](docs/upgrade.md) before installing 0.1.19.
 
-### 4. Restart NetBox
+## Languages
 
-```bash
-sudo systemctl restart netbox netbox-rq
-```
+The interface follows the user’s NetBox language preference (English, Russian, Ukrainian).
 
----
+- [Русское руководство](docs/ru/user_manual.md) · [Установка](docs/ru/installation.md) · [Обновление](docs/ru/upgrade.md)
+- [Український посібник](docs/uk/user_manual.md) · [Встановлення](docs/uk/installation.md) · [Оновлення](docs/uk/upgrade.md)
 
-## Screenshots
-
-![Screenshot 1](docs/assets/img/screenshot1.png "Device Zabbix overview")
----
-
-![Screenshot 2](docs/assets/img/screenshot2.png "Device Zabbix Ops overview")
----

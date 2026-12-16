@@ -1,0 +1,360 @@
+{% extends template_extends|default:'generic/object.html' %}
+{% load i18n %}
+
+{% load buttons %}
+{% load custom_links %}
+{% load helpers %}
+{% load perms %}
+{% load static %}
+{% load plugins %}
+{% load render_table from django_tables2 %}
+{% load render_field %}
+{% block content %}
+    <div class="row">
+        <div class="col-md-6">
+            <!-- General -->
+            <div class="card">
+                <h5 class="card-header">{% translate "General" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Alias" %}</td>
+                        <td>{{ object|render_field:"alias" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Asset Tag" %}</td>
+                        <td>{{ object|render_field:"asset_tag" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Chassis" %}</td>
+                        <td>{{ object|render_field:"chassis" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Contact" %}</td>
+                        <td>{{ object|render_field:"contact" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Contract Number" %}</td>
+                        <td>{{ object|render_field:"contract_number" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Deployment Status" %}</td>
+                        <td>{{ object|render_field:"deployment_status" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Installer Name" %}</td>
+                        <td>{{ object|render_field:"installer_name" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Vendor" %}</td>
+                        <td>{{ object|render_field:"vendor" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Hardware & Software -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Hardware & Software" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Hardware" %}</td>
+                        <td>{{ object|render_field:"hardware" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Detailed Hardware" %}</td>
+                        <td>{{ object|render_field:"hardware_full" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Model" %}</td>
+                        <td>{{ object|render_field:"model_field" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Serial A" %}</td>
+                        <td>{{ object|render_field:"serialno_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Serial B" %}</td>
+                        <td>{{ object|render_field:"serialno_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OS" %}</td>
+                        <td>{{ object|render_field:"os" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OS Full" %}</td>
+                        <td>{{ object|render_field:"os_full" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OS Short" %}</td>
+                        <td>{{ object|render_field:"os_short" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software" %}</td>
+                        <td>{{ object|render_field:"software" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software Full" %}</td>
+                        <td>{{ object|render_field:"software_full" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software App A" %}</td>
+                        <td>{{ object|render_field:"software_app_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software App B" %}</td>
+                        <td>{{ object|render_field:"software_app_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software App C" %}</td>
+                        <td>{{ object|render_field:"software_app_c" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software App D" %}</td>
+                        <td>{{ object|render_field:"software_app_d" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Software App E" %}</td>
+                        <td>{{ object|render_field:"software_app_e" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Lifecycle Dates -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Lifecycle Dates" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "HW Decommission" %}</td>
+                        <td>{{ object|render_field:"date_hw_decomm" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "HW Expiry" %}</td>
+                        <td>{{ object|render_field:"date_hw_expiry" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "HW Install" %}</td>
+                        <td>{{ object|render_field:"date_hw_install" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "HW Purchase" %}</td>
+                        <td>{{ object|render_field:"date_hw_purchase" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Location -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Location" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Location" %}</td>
+                        <td>{{ object|render_field:"location" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Latitude" %}</td>
+                        <td>{{ object|render_field:"location_lat" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Longitude" %}</td>
+                        <td>{{ object|render_field:"location_lon" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Address A" %}</td>
+                        <td>{{ object|render_field:"site_address_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Address B" %}</td>
+                        <td>{{ object|render_field:"site_address_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Address C" %}</td>
+                        <td>{{ object|render_field:"site_address_c" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "City" %}</td>
+                        <td>{{ object|render_field:"site_city" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "State" %}</td>
+                        <td>{{ object|render_field:"site_state" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Country" %}</td>
+                        <td>{{ object|render_field:"site_country" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "ZIP" %}</td>
+                        <td>{{ object|render_field:"site_zip" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Rack" %}</td>
+                        <td>{{ object|render_field:"site_rack" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Notes" %}</td>
+                        <td>{{ object|render_field:"site_notes" }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <!-- Column 2 -->
+        <div class="col-md-6">
+            <!-- Networking -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Networking" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Netmask" %}</td>
+                        <td>{{ object|render_field:"host_netmask" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Networks" %}</td>
+                        <td>{{ object|render_field:"host_networks" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Router" %}</td>
+                        <td>{{ object|render_field:"host_router" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OOB IP" %}</td>
+                        <td>{{ object|render_field:"oob_ip" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OOB Netmask" %}</td>
+                        <td>{{ object|render_field:"oob_netmask" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "OOB Router" %}</td>
+                        <td>{{ object|render_field:"oob_router" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Hardware Identifiers -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Hardware Identifiers" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "MAC Address A" %}</td>
+                        <td>{{ object|render_field:"macaddress_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "MAC Address B" %}</td>
+                        <td>{{ object|render_field:"macaddress_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "HW Architecture" %}</td>
+                        <td>{{ object|render_field:"hw_arch" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Primary Contact -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Primary Contact" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Name" %}</td>
+                        <td>{{ object|render_field:"poc_1_name" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Email" %}</td>
+                        <td>{{ object|render_field:"poc_1_email" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Phone A" %}</td>
+                        <td>{{ object|render_field:"poc_1_phone_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Phone B" %}</td>
+                        <td>{{ object|render_field:"poc_1_phone_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Cell" %}</td>
+                        <td>{{ object|render_field:"poc_1_cell" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Screen" %}</td>
+                        <td>{{ object|render_field:"poc_1_screen" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Notes" %}</td>
+                        <td>{{ object|render_field:"poc_1_notes" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Secondary Contact -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Secondary Contact" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Name" %}</td>
+                        <td>{{ object|render_field:"poc_2_name" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Email" %}</td>
+                        <td>{{ object|render_field:"poc_2_email" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Phone A" %}</td>
+                        <td>{{ object|render_field:"poc_2_phone_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Phone B" %}</td>
+                        <td>{{ object|render_field:"poc_2_phone_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Cell" %}</td>
+                        <td>{{ object|render_field:"poc_2_cell" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Screen" %}</td>
+                        <td>{{ object|render_field:"poc_2_screen" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Notes" %}</td>
+                        <td>{{ object|render_field:"poc_2_notes" }}</td>
+                    </tr>
+                </table>
+            </div>
+            <!-- Miscellaneous -->
+            <div class="card">
+                <h5 class="card-header">{% translate "Miscellaneous" %}</h5>
+                <table class="table table-hover attr-table">
+                    <tr>
+                        <td>{% translate "Tag" %}</td>
+                        <td>{{ object|render_field:"tag" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Type" %}</td>
+                        <td>{{ object|render_field:"type" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Type Full" %}</td>
+                        <td>{{ object|render_field:"type_full" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "URL A" %}</td>
+                        <td>{{ object|render_field:"url_a" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "URL B" %}</td>
+                        <td>{{ object|render_field:"url_b" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "URL C" %}</td>
+                        <td>{{ object|render_field:"url_c" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Name" %}</td>
+                        <td>{{ object|render_field:"name" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Notes" %}</td>
+                        <td>{{ object|render_field:"notes" }}</td>
+                    </tr>
+                    <tr>
+                        <td>{% translate "Assigned To" %}</td>
+                        <td>{{ object.assigned_object|linkify }}</td>
+                    </tr>
+                </table>
+            </div>
+            {% plugin_right_page object %}
+            {% include 'inc/panels/tags.html' %}
+        </div>
+    </div>
+{% endblock %}

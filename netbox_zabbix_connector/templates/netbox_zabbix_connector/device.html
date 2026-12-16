@@ -1,0 +1,38 @@
+{% extends template_extends|default:'generic/object.html' %}
+{% load i18n %}
+
+{% block content %}
+    {% if show_link_form %}
+        {% include 'netbox_zabbix_connector/device_link_form.html' %}
+    {% else %}
+    <div class="row">
+        <div class="col col-md-12">
+            <div class="card">
+                <h2 class="card-header">{% translate "Zabbix host link" %}</h2>
+                {% if device_link %}
+                    <div class="card-body">
+                        <p><strong>{% translate "Server:" %}</strong> {{ device_link.zabbixserver.name }}</p>
+                        <p><strong>{% translate "Host:" %}</strong> {{ device_link.name|default:device_link.host }} <span class="text-muted">({{ device_link.hostid }})</span></p>
+                        <p><strong>{% translate "Zabbix host check:" %}</strong> {{ device_link.remote_status }}</p>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-primary" href="/dcim/devices/{{ object.pk }}/zabbix/?link=1&server={{ device_link.zabbixserver_id }}&q={{ device_link.host|urlencode }}">{% translate "Modify" %}</a>
+                            <form method="post" action="{% url 'plugins:netbox_zabbix_connector:device_link' pk=object.pk %}">{% csrf_token %}<input type="hidden" name="action" value="unlink"><button class="btn btn-warning" type="submit" onclick="return confirm('{% translate "Unlink this NetBox device from the Zabbix host? The Zabbix host will be kept." as confirm_text %}{{ confirm_text|escapejs }}')">{% translate "Unlink" %}</button></form>
+                            <form method="post" action="{% url 'plugins:netbox_zabbix_connector:device_link' pk=object.pk %}">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="btn btn-danger" type="submit" onclick="return confirm('{% translate "Remove this host and all dependent ICMP hosts from Zabbix?" as confirm_text %}{{ confirm_text|escapejs }}')">{% translate "Remove from Zabbix" %}</button></form>
+                        </div>
+                        {% if dependent_host_links %}
+                            <hr>
+                            <h3>{% translate "Dependent ICMP hosts" %}</h3>
+                            <ul>{% for child in dependent_host_links %}<li>{{ child.name|default:child.host }} ({{ child.hostid }}) — {{ child.remote_status }}</li>{% endfor %}</ul>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="card-body">
+                        <p>{% translate "This device is not linked to a Zabbix host." %}</p>
+                        <a class="btn btn-primary" href="/dcim/devices/{{ object.pk }}/zabbix/?link=1">{% translate "Link an existing host or create a new one" %}</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endblock %}

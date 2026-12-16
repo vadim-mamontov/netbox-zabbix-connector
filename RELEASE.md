@@ -1,34 +1,17 @@
-# Release flow
+# NetBox Zabbix Connector 0.1.19 — testing release
 
-The working branch is `development`; stable releases come from `main`.
-The package version in `pyproject.toml`, Git tag and GitHub release tag must match.
-Releases use setuptools; the pipeline does not change the package version.
+Testing build for NetBox 4.7.x, validated on NetBox 4.7.6 with Zabbix 7.0.32. Install the supplied wheel; this build is not published to PyPI.
 
-## Prepare a release
+This release adds Russian and Ukrainian interface translations that follow NetBox's per-user language preference. Menus, device tabs, forms, help text, confirmations, dynamic searches and bulk-page controls are localized. English remains the source language. Object names, Zabbix template names, technical identifiers and external API responses retain their original values. Detailed background diagnostic logs may remain English.
 
-1. Update `pyproject.toml`, the compatibility table in `README.md` and `docs/changelog.md` on the release branch.
-2. Open the release PR into `main`. Normal releases come from `development`; patch releases may branch from `main` to keep unrelated work out.
-3. Wait for CI to pass and obtain maintainer approval before merging.
-4. Merge the approved PR into `main`.
+The wheel includes editable Django PO catalogs and compiled MO catalogs. Deployment does not require gettext or a separate plugin language setting. No schema migration is added after 0017_import_defaults.
 
-## Tag and publish
+Translated documentation is included under docs/ru and docs/uk: user manual, Docker/Debian installation, upgrade/parallel workers and bulk synchronization. English remains available with links between languages.
 
-From an up-to-date, clean `main` checkout, create an annotated tag matching the package version. For example:
+Existing capabilities include permanent main/dependent host links, bulk import in both directions, monitoring statistics, independent per-device inventory jobs, guarded per-table reconciliation, device Change Log, polling primary IP, physical LLDP/FDB connections and optional RouterOS bridge VLAN collection. The current Zabbix 7.0 combined YAML is included.
 
-```bash
-git switch main
-git pull --ff-only origin main
-git tag -a 1.0.6 -m "Release 1.0.6"
-git push origin 1.0.6
-```
+Validation: all 84 plugin templates compile; authenticated NetBox request checks pass after saving Russian, Ukrainian and English language preferences, including menu, forms, device linking, both bulk selection pages, bulk parameters, settings and dynamic search text. Translation catalogs compile and round-trip through Python gettext. Portable wheel contents are checked for both languages.
 
-Tags use `X.Y.Z` without a `v` prefix. CI also accepts `X.Y.ZaN`, `X.Y.ZbN` and `X.Y.ZrcN` prerelease tags.
+Use docs/installation.md for a new installation and docs/upgrade.md for an existing one. Keep web and all worker instances on the same package/configuration. This bundle contains no sample-server credentials or API tokens. Dependency downloads need network access or an offline wheelhouse.
 
-1. Wait for CI on the tagged commit to pass.
-2. Create and publish a GitHub release for that existing tag, using the changelog as release notes. Tagging alone does not publish a package.
-3. The release workflow checks that the tagged commit is on `main`, its package version matches the release tag, and CI passed for that commit.
-4. It builds and stores the wheel and source distribution, then publishes stable releases to PyPI using Trusted Publishing. Prereleases are built but are not published to PyPI.
-5. Verify the version and installation on PyPI and the GitHub release.
-6. After a patch release, open a PR from `main` into `development` to keep the branches in sync.
-
-A mismatched tag, a commit outside `main`, missing successful CI, or an already-published PyPI version fails the release. Correct the problem before retrying; do not overwrite existing release tags.
+Physical connector candidates require verification. SNMP visibility varies by device/model; verify inventory and cables on a small test group before wider use.

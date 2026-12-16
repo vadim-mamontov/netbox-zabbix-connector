@@ -1,6 +1,6 @@
 # Permissions
 
-nbxSync integrates with the [Netbox Permission system](https://netbox.readthedocs.io/en/stable/administration/permissions/).
+NetBoxZabbixConnector integrates with the [Netbox Permission system](https://netbox.readthedocs.io/en/stable/administration/permissions/).
 
 ## Zabbix Hostgroup
 

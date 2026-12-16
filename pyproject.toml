@@ -3,12 +3,12 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nbxsync"
-version = "1.0.6"
+name = "netbox-zabbix-connector"
+version = "0.1.19"
 authors = [
   { name="Opensource ICT Solutions", email="info@oicts.com" },
 ]
-description = "nbxsync"
+description = "NetBox plugin for managing Zabbix host links and synchronization"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
@@ -16,7 +16,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]
-keywords = ["netbox", "netbox-plugin", "zabbix", "nbxsync"]
+keywords = ["netbox", "netbox-plugin", "zabbix", "netbox_zabbix_connector"]
 dependencies = [
   "zabbix_utils>=2.0.5",
   "pydantic>=2.7,<3",
@@ -30,22 +30,23 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://nbxsync.com"
-"Source" = "https://github.com/OpensourceICTSolutions/nbxsync"
-"Bug Tracker" = "https://github.com/OpensourceICTSolutions/nbxsync/issues/"
+"Homepage" = "https://github.com/vadim-mamontov/netbox-zabbix-connector"
+"Source" = "https://github.com/vadim-mamontov/netbox-zabbix-connector"
+"Bug Tracker" = "https://github.com/vadim-mamontov/netbox-zabbix-connector/issues"
+"Upstream" = "https://github.com/OpensourceICTSolutions/nbxsync"
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.packages.find]
-include = ["nbxsync*"]
+include = ["netbox_zabbix_connector*"]
 
 [tool.setuptools.package-data]
-"nbxsync" = ["static/**", "templates/**"]
+"netbox_zabbix_connector" = ["static/**", "templates/**", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]
 
 [tool.ruff]
 exclude = [
-    "nbxsync/migrations",
+    "netbox_zabbix_connector/migrations",
 ]
 line-length = 320
 
@@ -54,7 +55,7 @@ extend-select = ["E4", "E7", "E9", "F", "W", "C", "I"]
 ignore = ["F403", "F405"]
 
 [tool.ruff.lint.isort]
-known-local-folder = ["nbxsync"]
+known-local-folder = ["netbox_zabbix_connector"]
 known-first-party = [
     "netbox",
     "core",
@@ -70,3 +71,5 @@ known-first-party = [
 
 [tool.ruff.format]
 quote-style = "single"
+
+

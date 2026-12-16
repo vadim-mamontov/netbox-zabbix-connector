@@ -26,7 +26,7 @@ A minimal model, just a name and a description. All the complexity lives in assi
 
 ```python
 class ZabbixConfigurationGroupAssignment(NetBoxModel):
-    zabbixconfigurationgroup = ForeignKey('nbxsync.ZabbixConfigurationGroup', ...)
+    zabbixconfigurationgroup = ForeignKey('netbox_zabbix_connector.ZabbixConfigurationGroup', ...)
     assigned_object_type     = ForeignKey(ContentType, limit_choices_to=DEVICE_OR_VM_ASSIGNMENT_MODELS, ...)
     assigned_object_id       = PositiveBigIntegerField(...)
     assigned_object          = GenericForeignKey(...)
@@ -40,7 +40,7 @@ The important distinction: this is **not** about Zabbix config per se — it is 
 
 ## The Dual Role of Existing Assignment Models
 
-The existing nbxsync assignment models (`ZabbixServerAssignment`, `ZabbixTemplateAssignment`, `ZabbixTagAssignment`, `ZabbixHostgroupAssignment`, `ZabbixMacroAssignment`, `ZabbixHostInterface`) all have two distinct modes of operation:
+The existing netbox_zabbix_connector assignment models (`ZabbixServerAssignment`, `ZabbixTemplateAssignment`, `ZabbixTagAssignment`, `ZabbixHostgroupAssignment`, `ZabbixMacroAssignment`, `ZabbixHostInterface`) all have two distinct modes of operation:
 
 | Mode                       | `assigned_object` points to  | `zabbixconfigurationgroup` field |
 | -------------------------- | ---------------------------- | -------------------------------- |
