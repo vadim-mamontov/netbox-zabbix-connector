@@ -112,6 +112,7 @@ items = (
     ),
     PluginMenuItem(link='plugins:netbox_zabbix_connector:sync_to_zabbix', link_text=_('Sync to Zabbix'), permissions=['netbox_zabbix_connector.view_zabbixserver', 'dcim.view_device']),
     PluginMenuItem(link='plugins:netbox_zabbix_connector:sync_from_zabbix', link_text=_('Sync from Zabbix'), permissions=['netbox_zabbix_connector.view_zabbixserver', 'dcim.view_device']),
+    PluginMenuItem(link='plugins:netbox_zabbix_connector:discovered_connections', link_text=_('Discovered Connections'), permissions=['netbox_zabbix_connector.view_zabbixserver', 'dcim.view_device']),
     PluginMenuItem(link='plugins:netbox_zabbix_connector:inventory_sync_settings', link_text=_('Inventory Sync Settings'), permissions=['netbox_zabbix_connector.view_zabbixserver']),
 )
 menu = PluginMenu(label=_('Zabbix Connector'), groups=((_('Zabbix Connector'), items),), icon_class='mdi mdi-monitor-multiple')

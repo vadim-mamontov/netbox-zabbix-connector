@@ -92,7 +92,7 @@ def discover(server):
                 host['_vendor'] = info.get('vendor','')
                 host['_system_description'] = info.get('description','')
         groups = api.hostgroup.get(output=['groupid', 'name'])
-        templates = api.template.get(output=['templateid', 'name', 'host'])
+        templates = api.template.get(output=['templateid', 'name', 'host'], selectTemplateGroups=['groupid', 'name'])
     return hosts, groups, templates
 
 

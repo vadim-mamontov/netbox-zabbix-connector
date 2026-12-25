@@ -6,10 +6,15 @@ from netbox_zabbix_connector.models import *
 from netbox_zabbix_connector.views import *
 
 
+from netbox_zabbix_connector.views.discovery import DiscoveryView
 from netbox_zabbix_connector.views.bulksync import SyncToZabbixView, SyncFromZabbixView
 
+from .views.lag import lag_view
+
 urlpatterns = [
+    path('interface/<int:pk>/lag/',lag_view,name='lag_link'),
     path('templates/sync/', TriggerTemplateSyncJobView.as_view(), name='templates_sync'),
+    path('discovered-connections/', DiscoveryView.as_view(), name='discovered_connections'),
     path('inventory-sync/', InventorySyncSettingsView.as_view(), name='inventory_sync_settings'),
     path('sync-to-zabbix/', SyncToZabbixView.as_view(), name='sync_to_zabbix'),
     path('sync-from-zabbix/', SyncFromZabbixView.as_view(), name='sync_from_zabbix'),

@@ -1,0 +1,28 @@
+{% extends 'base/layout.html' %}
+{% load i18n form_helpers %}
+{% block title %}{% if disconnect %}{% translate "Disconnect logical link" %}{% else %}{% translate "Connect logically" %}{% endif %} · {{ local.device }} / {{ local }}{% endblock %}
+{% block content %}
+<form method="post" class="card">
+  {% csrf_token %}
+  <div class="card-header">{{ local.device }} / {{ local }}</div>
+  <div class="card-body">
+    {% if peer %}<p>{% translate "Current connection" %} · {{ peer.device }} / {{ peer }}</p>{% endif %}
+    {% if disconnect %}
+      {{ form.non_field_errors }}
+      <input type="hidden" name="device" value="{{ peer.device_id }}">
+      <input type="hidden" name="interface" value="{{ peer.pk }}">
+      <p>{% translate "Disconnect this logical pair and prevent automatic recreation? Member cables will remain connected." %}</p>
+    {% else %}
+      {% render_form form %}
+    {% endif %}
+  </div>
+  <div class="card-footer">
+    {% if disconnect %}
+      <button class="btn btn-danger" name="action" value="disconnect">{% translate "Disconnect logical link" %}</button>
+    {% else %}
+      <button class="btn btn-primary" name="action" value="connect">{% translate "Save manual connection" %}</button>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ local.get_absolute_url }}">{% translate "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

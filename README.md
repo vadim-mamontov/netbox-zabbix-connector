@@ -1,6 +1,8 @@
 # NetBox Zabbix Connector
 
-Testing release **0.1.19**, forked from [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync). Targets NetBox **4.7.x**; exercised on NetBox **4.7.6** and Zabbix **7.0.32**. Testing releases are distributed through GitHub as wheels and source archives; this fork is not published to PyPI.
+Release **0.1.47**, forked from [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync). Targets NetBox **4.7.x**. Use the bundled wheel or source archive.
+
+[Debian MikroTik SSH collector and Zabbix trapper setup](collector/README.md)
 
 ## Features
 
@@ -23,7 +25,7 @@ The [combined Zabbix 7.0 v2 inventory template](zabbix_templates/combined-snmp-i
 
 ## Operational limits
 
-Each healthy populated JSON table reconciles its own tracked records and can remove its stale components. Missing, empty or failed tables preserve their records. Physical cables are retained when neighbor observations disappear. Connector candidates require physical verification. FDB MAC matches can reflect downstream topology; review imported cables. Unknown/ambiguous LAG membership is skipped. SNMP visibility and hardware details vary by model and access policy.
+Each healthy populated JSON table reconciles its own tracked records and can remove its stale components. Missing, empty or failed tables preserve their records. See [connection discovery](docs/logical_connections.md) for managed cables, LAGs, native VPN tunnels and logging. Connector candidates require physical verification. FDB MAC matches can reflect downstream topology; review imported cables. Unknown/ambiguous LAG membership is skipped. SNMP visibility and hardware details vary by model and access policy.
 
 Inventory defaults to enabled with a 60-minute run interval. The scheduler check interval defaults to one minute and is configured with `inventory_scheduler_interval_minutes` under the plugin's `PLUGINS_CONFIG` entry. The installation guide disables inherited outbound host synchronization for initial testing.
 
@@ -43,7 +45,7 @@ The original [GNU Affero General Public License, version 3](LICENSE) is preserve
 
 The corresponding source for this fork, including build files, templates and documentation, is available in [this repository](https://github.com/vadim-mamontov/netbox-zabbix-connector). When deploying a modified version for users over a network, provide those users access to the corresponding source of the version they run, as described in section 13 of the license.
 
-For existing installations, follow [upgrade instructions](docs/upgrade.md) before installing 0.1.19.
+For existing installations, follow [upgrade instructions](docs/upgrade.md) before installing 0.1.47.
 
 ## Languages
 
@@ -52,3 +54,5 @@ The interface follows the user’s NetBox language preference (English, Russian,
 - [Русское руководство](docs/ru/user_manual.md) · [Установка](docs/ru/installation.md) · [Обновление](docs/ru/upgrade.md)
 - [Український посібник](docs/uk/user_manual.md) · [Встановлення](docs/uk/installation.md) · [Оновлення](docs/uk/upgrade.md)
 
+
+[Logical connection storage and map queries](docs/logical_connections.md)

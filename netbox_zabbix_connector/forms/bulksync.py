@@ -17,6 +17,10 @@ class ToZabbixForm(forms.Form):
     ip = forms.ChoiceField(label=_('Interface IP'), required=False)
     interface_type = forms.ChoiceField(label=_('Agent type'), choices=[('1', _('Zabbix agent')), ('2', _('SNMP')), ('3', _('IPMI')), ('4', _('JMX'))], initial='1', required=False)
     hostgroups = forms.MultipleChoiceField(label=_('Host groups'), required=False)
+    link_hostgroups = forms.MultipleChoiceField(label=_('Host groups to add'), required=False)
+    update_templates = forms.BooleanField(required=False, label=_('Update host templates'))
+    template_groups = forms.MultipleChoiceField(required=False, label=_('Template groups'))
+    link_templates = forms.MultipleChoiceField(required=False, label=_('Templates to add'))
     templates = forms.MultipleChoiceField(required=False, label=_('Templates'))
     dependent_hostids = forms.MultipleChoiceField(label=_('Existing dependent ICMP hosts'), required=False)
     icmp_interfaces = forms.MultipleChoiceField(label=_('Create ICMP hosts for interfaces'), required=False)
@@ -46,13 +50,16 @@ class ToZabbixForm(forms.Form):
     tls_issuer = forms.CharField(label=_('Certificate issuer'), required=False)
     tls_subject = forms.CharField(label=_('Certificate subject'), required=False)
 
-    def __init__(self, *args, hosts, groups, templates, interfaces, **kwargs):
+    def __init__(self, *args, hosts, groups, templates, interfaces, template_groups=(), **kwargs):
         super().__init__(*args, **kwargs)
         choices = [(host['hostid'], (host.get('name') or host['host']) + ' — ' + host['host']) for host in hosts]
         self.fields['hostid'].choices = [('', _('Select a host'))] + choices
         current_main = self.data.get(self.add_prefix('hostid')) if self.is_bound else self.initial.get('hostid')
         self.fields['dependent_hostids'].choices = [choice for choice in choices if choice[0] != current_main]
         self.fields['hostgroups'].choices = [(group['groupid'], group['name']) for group in groups]
+        self.fields['link_hostgroups'].choices = self.fields['hostgroups'].choices
+        self.fields['template_groups'].choices = template_groups
+        self.fields['link_templates'].choices = [(t['templateid'], t['name']) for t in templates]
         self.fields['templates'].choices = [(template['templateid'], template['name']) for template in templates]
         self.fields['ip'].choices = [('', _('No IP / use DNS'))] + list(dict.fromkeys((address, address) for _, address, _ in interfaces))
         self.fields['icmp_interfaces'].choices = [(key, label) for key, _, label in interfaces] if interfaces and len(interfaces[0]) == 3 else []

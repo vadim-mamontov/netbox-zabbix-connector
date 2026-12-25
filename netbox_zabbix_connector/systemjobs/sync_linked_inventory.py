@@ -17,14 +17,24 @@ from netbox_zabbix_connector.settings import get_plugin_settings
 class InventoryJobLogger:
     """Format messages and periodically persist progress in native Job logs."""
     def __init__(self, logger, job=None):
+        self.level = ZabbixInventorySyncSettings.load().log_level
+        self.debug_enabled = self.level == 'debug'
         self.logger, self.job = logger, job
         self.last_saved = time.monotonic()
 
     def emit(self, level, message, args):
+        levels = ('debug', 'info', 'warning', 'error')
+        if levels.index(level) < levels.index(self.level):
+            return
+        if level == 'debug':
+            level, message = 'info', '[DEBUG] ' + message
         getattr(self.logger, level)(message % args if args else message)
         if self.job is not None and (level == 'error' or time.monotonic() - self.last_saved >= 5):
             self.job.save(update_fields=['log_entries'])
             self.last_saved = time.monotonic()
+
+    def debug(self, message, *args):
+        self.emit('debug', message, args)
 
     def info(self, message, *args):
         self.emit('info', message, args)

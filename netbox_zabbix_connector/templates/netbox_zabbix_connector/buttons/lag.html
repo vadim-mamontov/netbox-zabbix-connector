@@ -1,0 +1,7 @@
+{% load i18n %}
+<a class="btn {% if compact %}btn-sm {% endif %}{% if lag_link.source == 'manual_lag' %}btn-outline-danger{% else %}btn-primary{% endif %}" href="{% url 'plugins:netbox_zabbix_connector:lag_link' pk=lag_port.pk %}">
+  {% if lag_link.source == 'manual_lag' %}{% translate "Disconnect logical link" %}{% else %}{% translate "Connect logically" %}{% endif %}
+</a>
+{% if lag_link and lag_link.source != 'manual_lag' %}
+<a class="btn {% if compact %}btn-sm {% endif %}btn-outline-danger" href="{% url 'plugins:netbox_zabbix_connector:lag_link' pk=lag_port.pk %}?disconnect=1">{% translate "Disconnect logical link" %}</a>
+{% endif %}

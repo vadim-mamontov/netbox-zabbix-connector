@@ -1,0 +1,26 @@
+{% extends 'base/layout.html' %}
+{% load i18n form_helpers %}
+{% block title %}{% trans "Add cable" %}{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">{{ row.router }} / {{ row.local }}</h2></div>
+    <div class="card-body">
+      <p>{{ row.evidence }} · {{ row.mac }} {{ row.hint }} {{ row.remote_port }}</p>
+      <p>{% trans "Discovered interfaces are preselected. Replace logical interfaces with physical ports before creating the cable." %}</p>
+      {% if row.previous %}<p class="text-warning">{% trans "Previous observation" %} · {{ row.observed }}</p>{% endif %}
+      {% if row.target %}<p>{% trans "MAC owner" %} · {{ row.target }} / {{ row.peer }}</p>{% endif %}
+      {% if row.local_port.type == 'lag' %}<p>{% trans "Choose an uncabled physical member of this LAG." %}</p>{% endif %}
+      {{ form.non_field_errors }}
+      {% render_field form.local_interface %}
+      {% render_field form.device %}
+      {% render_field form.interface %}
+    </div>
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary">{% trans "Create cable" %}</button>
+      <a href="{{ return_url }}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

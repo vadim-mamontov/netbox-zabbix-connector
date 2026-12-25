@@ -88,14 +88,23 @@
                             </div>
                             {% if can_edit_assignments %}
                             <div class="border rounded p-3 mt-3">
-                                <label class="form-check"><input class="form-check-input" type="checkbox" id="edit-assignments" name="edit_assignments" value="1"> {% translate "Update the currently linked host's groups and templates" %}</label>
-                                <div class="row g-3 mt-1">
-                                    <div class="col-md-6"><label for="edit-hostgroups" class="form-label">{% translate "Host groups" %}</label><select id="edit-hostgroups" name="edit_hostgroups" class="form-select" multiple disabled>{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.groupid in edit_group_ids %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></div>
-                                    <div class="col-md-6"><label for="edit-templates" class="form-label">{% translate "Templates" %}</label><select id="edit-templates" name="edit_templates" class="form-select" multiple disabled>{% for template in templates %}<option value="{{ template.templateid }}" {% if template.templateid in edit_template_ids %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select></div>
-                                </div>
-                                <small class="text-muted">{% translate "Selections are loaded from Zabbix. Removed templates are unlinked without clearing their collected items. Applies to the current main host; dependent hosts keep their assignments." %}</small>
+                                <label class="form-check"><input class="form-check-input" type="checkbox" id="edit-assignments" name="edit_assignments" value="1"> {% translate "Update host groups" %}</label>
+                                <label for="edit-hostgroups" class="form-label">{% translate "Host groups" %}</label>
+                                <select id="edit-hostgroups" name="edit_hostgroups" class="form-select" multiple disabled>{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.groupid in edit_group_ids %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select>
                             </div>
                             {% endif %}
+                            <div class="border rounded p-3 mt-3">
+                                {% if can_edit_assignments %}<input type="hidden" name="template_baseline" value="{{ edit_template_ids|join:',' }}">{% endif %}
+                                <label class="form-check"><input class="form-check-input" type="checkbox" id="update-templates" name="update_templates" data-current="{% if can_edit_assignments %}{{ link.hostid }}{% endif %}" value="1"> {% translate "Update host templates" %}</label>
+                                <div class="row g-3">
+                                    <div class="col-md-6">{% include 'netbox_zabbix_connector/template_group_select.html' with control_id='link-template-groups' locked=True %}</div>
+                                    <div class="col-md-6">
+                                        <label for="edit-templates" class="form-label">{% translate "Templates" %}</label>
+                                        <select id="edit-templates" name="edit_templates" class="form-select" multiple disabled>{% for template in templates %}<option value="{{ template.templateid }}" {% if template.templateid in edit_template_ids %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select>
+                                        <small class="text-muted" id="template-replace-note">{% translate "Deselecting an existing template unlinks it from this host." %}</small>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="d-flex gap-2 mt-3"><button id="save-host-link" class="btn btn-primary" type="submit" {% if not hosts %}disabled{% endif %}>{% if link %}{% translate "Save Link" %}{% else %}{% translate "Create Link" %}{% endif %}</button> <a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/zabbix/">{% translate "Cancel" %}</a></div>
                         </form>
                     <div id="host-search-status" role="status" aria-live="polite" class="mt-2">{% if not hosts %}{% translate "No matching Zabbix hosts were found." %}{% endif %}</div>
@@ -111,7 +120,8 @@
                             <div class="col-md-5"><label class="form-label" for="interface_type">{% translate "Agent type" %}</label><select class="form-select" id="interface_type" name="interface_type"><option value="1">{% translate "Zabbix agent" %}</option><option value="2">{% translate "SNMP" %}</option><option value="3">{% translate "IPMI" %}</option><option value="4">{% translate "JMX" %}</option></select></div>
                             {% include 'netbox_zabbix_connector/agent_settings.html' %}
                             <div class="col-md-6"><label class="form-label" for="hostgroups">{% translate "Host groups" %}</label><select class="form-select" id="hostgroups" name="hostgroups" multiple required size="5">{% for group in hostgroups %}<option value="{{ group.groupid }}" {% if group.name == 'Linux servers' %}selected{% endif %}>{{ group.name }}</option>{% endfor %}</select></div>
-                            <div class="col-md-6"><label class="form-label" for="templates">{% translate "Templates" %}</label><select class="form-select" id="templates" name="templates" multiple size="5">{% for template in templates %}<option value="{{ template.templateid }}" {% if template.name == 'Linux by Zabbix agent' %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select></div>
+                            <div class="col-md-6">{% include 'netbox_zabbix_connector/template_group_select.html' with control_id='create-template-groups' %}</div>
+                            <div class="col-12"><label class="form-label" for="templates">{% translate "Templates" %}</label><select class="form-select" id="templates" name="templates" multiple>{% for template in templates %}<option value="{{ template.templateid }}" {% if template.name == 'Linux by Zabbix agent' %}selected{% endif %}>{{ template.name }}</option>{% endfor %}</select></div>
                             {% if interfaces %}<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="create_icmp" value="1" id="create_icmp"><label class="form-check-label" for="create_icmp">{% translate "Also create dependent ICMP hosts for selected interfaces" %}</label></div><select class="form-select mt-2" name="icmp_interfaces" multiple size="4">{% for item in interfaces %}<option value="{{ item.key }}">{{ item.interface.name }} — {{ item.address }}</option>{% endfor %}</select></div>{% endif %}
                             <div class="col-12"><a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/interfaces/" target="_blank" rel="noopener">{% translate "Add or manage device interfaces and IP addresses" %}</a> <button class="btn btn-success" type="submit">{% translate "Create Host and Link" %}</button> <a class="btn btn-outline-secondary" href="/dcim/devices/{{ device.pk }}/zabbix/">{% translate "Cancel" %}</a></div>
                         </div>
@@ -120,12 +130,13 @@
             {% endif %}
         </div>
     </div>
+    {% include 'netbox_zabbix_connector/template_group_script.html' %}
     <script>
         (() => {
             const checkbox = document.getElementById('edit-assignments');
             if (!checkbox) return;
             function updateAssignmentControls() {
-                for (const id of ['edit-hostgroups', 'edit-templates']) {
+                for (const id of ['edit-hostgroups']) {
                     const select = document.getElementById(id);
                     if (!select) continue;
                     select.disabled = !checkbox.checked;

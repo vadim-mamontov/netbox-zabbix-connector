@@ -1,0 +1,6 @@
+{% load i18n %}
+<label class="form-label" for="{{ control_id }}">{% translate "Template groups" %}</label>
+<select class="form-select" id="{{ control_id }}" multiple {% if locked %}disabled{% endif %}>
+  {% for id, name in template_groups %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+</select>
+<small class="text-muted">{% translate "Select groups to fill the template list. Only selected templates will be saved." %}</small>

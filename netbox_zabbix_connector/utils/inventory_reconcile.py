@@ -11,7 +11,7 @@ class Reconciler:
         self.seen = {}
 
     def remember(self, obj, key):
-        self.log.info('Synchronized %s id=%s identity=%s', obj._meta.label_lower, obj.pk, key)
+        self.log.debug('Synchronized %s id=%s identity=%s', obj._meta.label_lower, obj.pk, key)
         sources = set(self.old.get(key, {}).get('sources', []))
         sources.add(self.source)
         self.seen[key] = {'model': obj._meta.label_lower, 'pk': obj.pk, 'sources': sorted(sources)}
@@ -33,7 +33,7 @@ class Reconciler:
         if allow_delete:
             priority = {'dcim.cable': 0, 'ipam.ipaddress': 1, 'dcim.macaddress': 1, 'dcim.interface': 2, 'dcim.module': 3, 'dcim.modulebay': 5}
             for key, entry in sorted(self.old.items(), key=lambda pair: priority.get(pair[1]['model'], 4)):
-                if key in self.seen:
+                if key in self.seen or entry['model'] == 'dcim.cable':
                     continue
                 sources = set(entry.get('sources', ['legacy']))
                 if self.source not in sources:
@@ -54,6 +54,11 @@ class Reconciler:
                         if entry['model'] == 'ipam.ipaddress' and getattr(obj.assigned_object, 'device_id', None) != link.device_id:
                             # A duplicate address moved elsewhere must never be deleted.
                             updated.pop(key, None)
+                            continue
+                        if entry['model'] == 'dcim.interface' and (obj.cable_id or getattr(obj,'tunnel_termination',None)
+                                or obj.zbx_virtual_a.filter(source='manual_lag',status='active').exists()
+                                or obj.zbx_virtual_b.filter(source='manual_lag',status='active').exists()):
+                            self.log.warning('Preserving connected interface %s', obj)
                             continue
                         self.log.info('Removing stale %s id=%s identity=%s from table %s', entry['model'], entry['pk'], key, self.source)
                         obj.delete()

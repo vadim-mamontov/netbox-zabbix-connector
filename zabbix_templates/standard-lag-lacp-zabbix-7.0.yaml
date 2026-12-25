@@ -1,0 +1,195 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: ec33fc35db534ae5bd4f2f279685fd37
+      name: Templates/Standard SNMP Inventory
+  templates:
+    - uuid: 2f9989dd18f84a85b5486919a7d5a821
+      template: Standard SNMP LAG Membership
+      name: Standard SNMP LAG Membership
+      description: Optional read-only IEEE8023-LAG-MIB membership with a conservative IF-MIB interface-stack fallback.
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      items:
+        - uuid: 652c9af5658647288dc820ee43775e6b
+          name: 'SNMP inventory: LAG member evidence (raw SNMP)'
+          key: std.snmp.inventory.lag.walk
+          type: SNMP_AGENT
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.31.1.2.1.3,1.2.840.10006.300.43.1.1.1.1.2,1.2.840.10006.300.43.1.1.1.1.4,1.2.840.10006.300.43.1.1.1.1.7,1.2.840.10006.300.43.1.1.1.1.8,1.2.840.10006.300.43.1.1.1.1.10,1.2.840.10006.300.43.1.2.1.1.12,1.2.840.10006.300.43.1.2.1.1.13]
+          delay: '{$STD.SNMP.EXT.LAG.INTERVAL}'
+          history: '0'
+          trends: '0'
+          value_type: TEXT
+          description: Read-only master walk. No raw data retention.
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+        - uuid: 882f0d6d29c446fe8d7af52e00030130
+          name: 'SNMP inventory: LAG membership (JSON)'
+          key: std.snmp.inventory.lag.json
+          type: DEPENDENT
+          history: '{$STD.SNMP.EXT.LAG.HISTORY}'
+          trends: '0'
+          value_type: TEXT
+          description: Reported aggregates, attached members, selections and separately labelled IF-MIB inferences. Unknown mappings remain unknown.
+          master_item:
+            key: std.snmp.inventory.lag.walk
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var base = '1.3.6.1.2.1.';
+                  var ifName = '31.1.1.1.1', ifDescr = '2.2.1.2', ifMac = '2.2.1.6';
+                  var tables = {};
+                  function own(obj,k) { return Object.prototype.hasOwnProperty.call(obj,k); }
+                  function sortKeys(obj) { return Object.keys(obj).sort(); }
+                  function column(t) {
+                      if (own(tables,t)) return tables[t];
+                      var out = {}, oid = (t.charAt(0)==='='?t.slice(1):base+t)+'.';
+                      for (var i=0;i<records.length;i++) {
+                          var r=records[i];
+                          if (r.oid.indexOf(oid)===0) out[r.oid.slice(oid.length)] = r.val;
+                      }
+                      tables[t] = out;
+                      return out;
+                  }
+                  var records = [];
+                  String(value).split(/\r?\n/).forEach(function(line) {
+                      var m = /^\s*\.?(\d+(?:\.\d+)+)\s*=\s*(.*)$/.exec(line);
+                      if (!m || /^(?:No Such (?:Object|Instance)|No more variables|End of Mib)/i.test(m[2])) return;
+                      records.push({oid:m[1],val:m[2]});
+                  });
+                  function txt(s) {
+                      if (s === undefined) return null;
+                      s = s.replace(/^(?:STRING|Hex-STRING|INTEGER|Gauge32|Unsigned32|IpAddress|OID|Opaque):\s*/, '').trim();
+                      if (s.length >= 2 && s[0]==='"' && s[s.length-1]==='"') {
+                          s = s.slice(1,-1).replace(/\\(["\\])/g,'$1');
+                      }
+                      return s.length ? s : null;
+                  }
+                  function mac(s) {
+                      if (s === undefined) return null;
+                      var t = txt(s);
+                      if (!t) return null;
+                      var a = t.split(/[: -]+/);
+                      if (a.length !== 6 || !a.every(function(x){return /^[a-fA-F0-9]{1,2}$/.test(x);})) return null;
+                      t=a.map(function(x){return ('0'+x.toLowerCase()).slice(-2);}).join(':');
+                      return t==='00:00:00:00:00:00' ? null : t;
+                  }
+                  function dec(s) { return /^\d+$/.test(s) && Number(s)<=4294967295 ? Number(s) : null; }
+                  function num(s) {
+                      var t=txt(s);
+                      if (t===null) return null;
+                      var m=/\((\d+)\)$/.exec(t);
+                      return dec(m?m[1]:t);
+                  }
+                  function ipv4(parts) {
+                      return parts.length===4 && parts.every(function(x){var n=dec(x);return n!==null && n<=255;})
+                          ? parts.map(Number).join('.') : null;
+                  }
+                  function ipv4Index(parts) {
+                      return parts.length===6 && parts[0]==='1' && parts[1]==='4' ? ipv4(parts.slice(2)) : null;
+                  }
+                  function macIndex(parts) {
+                      if (parts.length!==6 || !parts.every(function(x){var n=dec(x);return n!==null && n<=255;})) return null;
+                      return mac(parts.map(function(x){return ('0'+Number(x).toString(16)).slice(-2);}).join(':'));
+                  }
+                  function ifInfo(index) {
+                      return index ? (txt(column(ifName)[index]) || txt(column(ifDescr)[index])) : null;
+                  }
+                  function maskPrefix(s) {
+                      var t=txt(s), ip=t ? ipv4(t.split('.')) : null;
+                      if (!ip) return null;
+                      var bits=ip.split('.').map(function(x){return ('00000000'+Number(x).toString(2)).slice(-8);}).join('');
+                      if (!/^1*0*$/.test(bits) || bits.indexOf('1')<0) return null;
+                      return bits.indexOf('0')<0 ? 32 : bits.indexOf('0');
+                  }
+                  function pointerPrefix(s,index) {
+                      var t=txt(s), m=t && /^\.?1\.3\.6\.1\.2\.1\.4\.32\.1\.[5-9]\.(\d+)\.1\.4\.(\d+\.\d+\.\d+\.\d+)\.(\d+)$/.exec(t);
+                      return m && Number(m[1])===index && ipv4(m[2].split('.')) && Number(m[3])>0 && Number(m[3])<=32 ? Number(m[3]) : null;
+                  }
+                  function result(extra, rows) {
+                      extra.schema_version = 1;
+                      extra.row_count = rows.length;
+                      extra.rows = rows;
+                      var json=JSON.stringify(extra);
+                      // Stay under common Zabbix text limits, including UTF-8 interface names.
+                      var bytes=0;
+                      for (var i=0;i<json.length;i++) {
+                          var c=json.charCodeAt(i);
+                          bytes+=c<128?1:c<2048?2:3;
+                      }
+                      if (bytes > 60000) throw 'Inventory snapshot exceeds 60000 bytes; split collection by VLAN/context or use a separate collector. No partial payload stored.';
+                      return json;
+                  }
+                  var lagPrefix='=1.2.840.10006.300.43.';
+                  var attached=column(lagPrefix+'1.2.1.1.13'), selected=column(lagPrefix+'1.2.1.1.12');
+                  var types=column('2.2.1.3'), stack=column('31.1.2.1.3'), declared=column(lagPrefix+'1.1.1.1.2');
+                  var agg={}, member={}, stackByMember={};
+                  function ifidx(k){var n=dec(k);return n>0&&n<=2147483647?n:null;}
+                  function sane(v,n){return n===null||n>2147483647||n===v?null:n;}
+                  function collectAggregate(k,why){
+                      if (!ifidx(k)) return;
+                      if(!own(agg,k)) agg[k]=[];
+                      if(agg[k].indexOf(why)<0) agg[k].push(why);
+                  }
+                  sortKeys(types).forEach(function(k){if(num(types[k])===161) collectAggregate(k,'IF-MIB_ieee8023adLag');});
+                  sortKeys(declared).forEach(function(k){if(txt(declared[k])) collectAggregate(k,'IEEE8023-LAG-MIB_aggregator_table');});
+                  [attached,selected].forEach(function(col,i){
+                      sortKeys(col).forEach(function(k){
+                          var ix=ifidx(k), n=num(col[k]);
+                          if(!ix || n===null || n>2147483647 || n===ix) return;
+                          member[k]=true;
+                          if(n>0) collectAggregate(String(n),i===0?'IEEE8023-LAG-MIB_attached':'IEEE8023-LAG-MIB_selected');
+                      });
+                  });
+                  sortKeys(stack).forEach(function(k){
+                      var a=k.split('.'), hi=ifidx(a[0]), lo=ifidx(a[1]), lowType=num(types[lo]);
+                      // Do not assume VLAN, tunnel, or bridge relationships are aggregation.
+                      if(a.length!==2 || !hi || !lo || hi===lo || num(stack[k])!==1 || !own(agg,hi) || own(agg,lo)) return;
+                      if([6,7,62,69,117].indexOf(lowType)<0 && !own(member,lo)) return;
+                      if(!own(stackByMember,lo)) stackByMember[lo]=[];
+                      if(stackByMember[lo].indexOf(hi)<0) stackByMember[lo].push(hi);
+                  });
+                  var candidates={};
+                  [member,stackByMember].forEach(function(t){sortKeys(t).forEach(function(k){candidates[k]=true;});});
+                  var rows=[], attachedCount=0;
+                  Object.keys(candidates).map(Number).sort(function(a,b){return a-b;}).forEach(function(ix){
+                      var att=sane(ix,num(attached[ix])), sel=sane(ix,num(selected[ix]));
+                      var st=(stackByMember[ix]||[]).sort(function(a,b){return a-b;});
+                      var chosen=null, status, source;
+                      if(att>0){chosen=att;status='attached';source='IEEE8023-LAG-MIB';attachedCount++;}
+                      else if(sel>0){
+                          chosen=sel;status=att===0?'selected_not_attached':'selected_attachment_unknown';source='IEEE8023-LAG-MIB';
+                      } else if(st.length===1){
+                          chosen=st[0];status=att===0?'stack_observed_not_attached':'stack_inferred';source='IF-MIB_ifStackStatus';
+                      } else if(st.length>1){
+                          status='ambiguous_stack';source='IF-MIB_ifStackStatus';
+                      } else {
+                          status=att===0?'not_attached':'membership_unknown';source='IEEE8023-LAG-MIB';
+                      }
+                      rows.push({member_if_index:ix,member_interface:ifInfo(ix),aggregate_if_index:chosen,
+                          aggregate_interface:ifInfo(chosen),attached_aggregate_if_index:att,selected_aggregate_if_index:sel,
+                          status:status,source:source,ifstack_candidates:st,
+                          conflicting_stack:chosen!==null && st.some(function(x){return x!==chosen;})});
+                  });
+                  var aggregators=Object.keys(agg).map(Number).sort(function(a,b){return a-b;}).map(function(ix){
+                      return {if_index:ix,interface:ifInfo(ix),evidence:agg[ix],
+                          actor_system:mac(column(lagPrefix+'1.1.1.1.4')[ix]),
+                          actor_key:num(column(lagPrefix+'1.1.1.1.7')[ix]),
+                          partner_system:mac(column(lagPrefix+'1.1.1.1.8')[ix]),
+                          partner_key:num(column(lagPrefix+'1.1.1.1.10')[ix])};
+                  });
+                  return result({table:'lag_membership',scope:'members_and_aggregates_in_polled_context',
+                      coverage:rows.length?'member_evidence_observed':aggregators.length?'aggregators_observed_membership_unknown':'no_lag_evidence_not_proof_of_absence',
+                      attached_rows:attachedCount,aggregators:aggregators},rows);
+          tags:
+            - tag: component
+              value: standard-snmp-inventory
+      macros:
+        - macro: '{$STD.SNMP.EXT.LAG.INTERVAL}'
+          value: 15m
+          description: Polling interval for this optional template.
+        - macro: '{$STD.SNMP.EXT.LAG.HISTORY}'
+          value: 1d
+          description: JSON retention for this optional template.

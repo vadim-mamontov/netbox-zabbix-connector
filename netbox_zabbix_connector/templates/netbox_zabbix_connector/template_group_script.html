@@ -1,0 +1,124 @@
+{{ template_members|json_script:"zbx-template-members" }}
+<script>
+(() => {
+    const members = JSON.parse(document.getElementById('zbx-template-members').textContent) || {};
+    function values(select) {
+        return new Set(select.tomselect ? select.tomselect.items.map(String) : Array.from(select.selectedOptions, o => o.value));
+    }
+    function setValues(select, items) {
+        if (select.tomselect) select.tomselect.setValue([...items], true);
+        else for (const option of select.options) option.selected = items.has(option.value);
+    }
+    function enabled(select, active) {
+        select.disabled = !active;
+        if (select.tomselect) active ? select.tomselect.enable() : select.tomselect.disable();
+    }
+    function bind(groups, target) {
+        if (!groups) return;
+        let previous = new Set(), auto = new Set();
+        groups.addEventListener('change', () => {
+            const templates = target();
+            const selected = values(templates);
+            const next = new Set([...values(groups)].flatMap(id => members[id] || []));
+            for (const id of auto) {
+                if (!next.has(id)) {
+                    selected.delete(id);
+                    auto.delete(id);
+                }
+            }
+            for (const id of next) {
+                if (!previous.has(id) && !selected.has(id)) {
+                    selected.add(id);
+                    auto.add(id);
+                }
+            }
+            previous = next;
+            setValues(templates, selected);
+        });
+        return (source, selected) => {
+            const ids = source ? values(source) : new Set();
+            setValues(groups, ids);
+            previous = new Set([...ids].flatMap(id => members[id] || []));
+            auto = new Set();
+            if (selected) {
+                setValues(target(), selected);
+                auto = new Set([...selected].filter(id => previous.has(id)));
+            }
+        };
+    }
+    const byId = id => document.getElementById(id);
+    bind(byId('create-template-groups'), () => byId('templates'));
+    const toggle = byId('update-templates');
+    if (toggle) {
+        const groups = byId('link-template-groups'), templates = byId('edit-templates');
+        const host = byId('hostid'), current = toggle.dataset.current;
+        const original = values(templates);
+        const reset = bind(groups, () => templates);
+        let last = host.value;
+        function sync() {
+            if (last !== host.value) {
+                reset();
+                setValues(templates, host.value === current ? original : new Set());
+                toggle.checked = false;
+                last = host.value;
+            }
+            enabled(groups, toggle.checked);
+            enabled(templates, toggle.checked);
+            byId('template-replace-note').hidden = host.value !== current;
+        }
+        toggle.addEventListener('change', sync);
+        host.addEventListener('change', sync);
+        sync();
+        document.addEventListener('DOMContentLoaded', sync, {once:true});
+    }
+    const shared = byId('bulk-template-groups'), templates = byId('bulk-templates');
+    bind(shared, () => templates);
+    const targets = [];
+    for (const row of document.querySelectorAll('#bulk-parameters .sync-row')) {
+        const field = name => row.querySelector('[name="row-'+row.dataset.row+'-'+name+'"]');
+        const groups = field('template_groups');
+        if (!groups) continue;
+        const mode = field('mode');
+        const reset = bind(groups, () => field(mode.value === 'create' ? 'templates' : 'link_templates'));
+        mode.addEventListener('change', () => reset());
+        targets.push({row, field, mode, reset});
+    }
+    byId('copy-hostgroups')?.addEventListener('click', () => {
+        const selected = values(byId('bulk-hostgroups'));
+        const result = byId('hostgroups-result');
+        if (!selected.size) {
+            result.textContent = result.dataset.empty;
+            return;
+        }
+        let count = 0;
+        for (const {row, field, mode} of targets) {
+            const check = row.querySelector('.row-check');
+            if (!check.checked || check.disabled) continue;
+            setValues(field(mode.value === 'create' ? 'hostgroups' : 'link_hostgroups'), selected);
+            count++;
+        }
+        result.textContent = result.dataset.label + ' ' + count;
+    });
+    byId('copy-templates')?.addEventListener('click', () => {
+        const selected = values(templates);
+        const result = byId('copy-result');
+        if (!selected.size) {
+            result.textContent = result.dataset.empty;
+            return;
+        }
+        let count = 0;
+        for (const {row, field, mode, reset} of targets) {
+            const check = row.querySelector('.row-check');
+            if (!check.checked || check.disabled) continue;
+            if (mode.value === 'link') {
+                const update = field('update_templates');
+                update.checked = true;
+                update.dispatchEvent(new Event('change', {bubbles:true}));
+            }
+            reset(shared, selected);
+            count++;
+        }
+        result.textContent = result.dataset.label + ' ' + count;
+    });
+})();
+</script>

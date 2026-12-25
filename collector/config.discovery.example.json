@@ -1,0 +1,17 @@
+{
+  "server": "192.0.2.10",
+  "port": 10051,
+  "workers": 4,
+  "timeout": 35,
+  "user": "inventory",
+  "known_hosts": "/var/lib/nbx-ssh/known_hosts",
+  "password_file": "/etc/nbx-ssh/router.password",
+  "host_key_policy": "accept-new",
+  "discovery": {
+    "url": "https://zabbix.example.org/api_jsonrpc.php",
+    "token_file": "/etc/nbx-ssh/zabbix.token",
+    "allowed_networks": [
+      "192.0.2.0/24"
+    ]
+  }
+}

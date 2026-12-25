@@ -99,7 +99,8 @@ def create_dependent_icmp(user, main, selected, created, allowed_existing=()):
     return managed
 
 
-def link_hosts(user, device, server, hostid, dependent_ids=(), delete_removed=False, icmp_interfaces=()):
+def link_hosts(user, device, server, hostid, dependent_ids=(), delete_removed=False, icmp_interfaces=(), template_ids=(), hostgroup_ids=()):
+    from .template_groups import add_missing, add_host_groups
     old = ZabbixDeviceLink.objects.filter(device=device, parent__isnull=True).first()
     require(user, 'netbox_zabbix_connector.change_zabbixdevicelink' if old else 'netbox_zabbix_connector.add_zabbixdevicelink')
     ids = set(map(str, dependent_ids))
@@ -112,6 +113,8 @@ def link_hosts(user, device, server, hostid, dependent_ids=(), delete_removed=Fa
     old_server = old.zabbixserver if old else None
     allowed_existing = set(old.dependent_hosts.values_list('hostid', flat=True)) if old and old.zabbixserver_id == server.pk else set()
     created = []
+    added_templates = []
+    added_groups = []
     tag_changes = []
     try:
         with transaction.atomic():
@@ -144,6 +147,10 @@ def link_hosts(user, device, server, hostid, dependent_ids=(), delete_removed=Fa
                 require(user, 'netbox_zabbix_connector.delete_zabbixdevicelink')
                 main.dependent_hosts.filter(pk__in=[child.pk for child in removed]).delete()
             tag_dependent_hosts(main, tag_changes)
+            if hostgroup_ids or template_ids:
+                with ZabbixConnection(server) as api:
+                    added_groups = add_host_groups(api, hostid, hostgroup_ids)
+                    added_templates = add_missing(api, hostid, template_ids)
             if delete_removed and removed:
                 retained = set(main.dependent_hosts.filter(zabbixserver=old_server).values_list('hostid', flat=True))
                 removed_ids = [child.hostid for child in removed if child.hostid not in retained and not (old_server.pk == server.pk and child.hostid == str(hostid))]
@@ -154,6 +161,18 @@ def link_hosts(user, device, server, hostid, dependent_ids=(), delete_removed=Fa
                             api.host.delete(*(host['hostid'] for host in remote))
     except Exception as exc:
         rollback_errors = []
+        if added_groups:
+            try:
+                with ZabbixConnection(server) as api:
+                    api.host.massremove(hostids=[str(hostid)], groupids=added_groups)
+            except Exception:
+                rollback_errors.append('Unable to undo newly added host groups.')
+        if added_templates:
+            try:
+                with ZabbixConnection(server) as api:
+                    api.host.massremove(hostids=[str(hostid)], templateids=added_templates)
+            except Exception:
+                rollback_errors.append('Unable to unlink newly added templates.')
         try:
             restore_dependent_tags(tag_changes)
         except Exception:
@@ -193,7 +212,8 @@ def create_host(user, device, server, data):
                 ping_template = next((item for item in api.template.get(output=['templateid', 'host', 'name']) if item.get('host') == 'ICMP Ping' or item.get('name') == 'ICMP Ping'), None)
                 if not ping_template:
                     raise ValueError(_('The server has no ICMP Ping template.'))
-            result = api.host.create(host=data['host'], name=data.get('name') or device.name, groups=[{'groupid': value} for value in data['hostgroups']], templates=[{'templateid': value} for value in data.get('templates', [])], interfaces=interfaces, inventory_mode=0, inventory={'serialno_a': device.serial or ''}, tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}], **options)
+            template_ids = list(dict.fromkeys(data.get('templates', [])))
+            result = api.host.create(host=data['host'], name=data.get('name') or device.name, groups=[{'groupid': value} for value in data['hostgroups']], templates=[{'templateid': value} for value in template_ids], interfaces=interfaces, inventory_mode=0, inventory={'serialno_a': device.serial or ''}, tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}], **options)
             created.extend(result['hostids'])
             with transaction.atomic():
                 if old:
@@ -282,6 +302,21 @@ def import_host(user, server, host, data, targets):
                         raise ValueError(_('The selected parent host must be successfully imported earlier in this batch.'))
                 else:
                     device = data['_device_queryset'].get(pk=target.split(':', 1)[1])
+            if data['mode'] == 'link' and data.get('_matched_site_id'):
+                from .site_matching import should_move
+                device = Device.objects.restrict(user, 'view').select_for_update().get(pk=device.pk)
+                matched = data['_matched_site_id']
+                if should_move(data['mode'], device.site_id, data.get('_default_site_id'), matched):
+                    require(user, 'dcim.change_device')
+                    editable = Device.objects.restrict(user, 'change')
+                    if not editable.filter(pk=device.pk).exists():
+                        raise ValueError(_('You cannot change the site of this device.'))
+                    device.snapshot()
+                    device.site_id = matched
+                    device.full_clean()
+                    device.save()
+                    if not editable.filter(pk=device.pk).exists():
+                        raise ValueError(_('You cannot change the site of this device.'))
             if data['mode'] == 'dependent':
                 main = ZabbixDeviceLink.objects.filter(device=device, zabbixserver=server, parent__isnull=True).first()
                 if not main:

@@ -1,0 +1,45 @@
+{% extends 'base/layout.html' %}
+{% load i18n %}
+{% block title %}{% trans "Discovered Connections" %}{% endblock %}
+{% block content %}
+<form method="get" class="card card-body mb-3">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label" for="filter-device">{% trans "Device" %}</label>
+      <select class="form-select" id="filter-device" name="device">
+        <option value="">{% trans "All devices" %}</option>
+        {% for id, device in options.device %}<option value="{{ id }}"{% if filters.device == id %} selected{% endif %}>{{ device }} (#{{ id }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="filter-owner">{% trans "MAC owner" %}</label>
+      <select class="form-select" id="filter-owner" name="owner">
+        <option value="">{% trans "All MAC owners" %}</option>
+        {% for id, device in options.owner %}<option value="{{ id }}"{% if filters.owner == id %} selected{% endif %}>{{ device }} (#{{ id }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-auto">
+      <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="known" value="1"{% if known %} checked{% endif %}>
+        <span class="form-check-label">{% trans "Only connections with a known MAC owner" %}</span>
+      </label>
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-primary" type="submit">{% trans "Filter" %}</button>
+      <a class="btn btn-secondary" href="{{ request.path }}">{% trans "Reset" %}</a>
+    </div>
+  </div>
+</form>
+<p>{% trans "Verify both physical endpoints before connecting. A learned MAC can be several hops away." %} {{ completed|default:"" }}</p>
+<div class="card table-responsive"><table class="table table-hover">
+<thead><tr><th>Device</th><th>Interface</th><th>VID</th><th>Evidence</th><th>MAC / IP</th><th title="{% trans 'Neighbor identity and remote port reported by the router. Learned MAC entries alone do not supply these fields.' %}">Reported neighbor / port</th><th>MAC owner</th><th>{% trans "Actions" %}</th></tr></thead>
+<tbody>{% for r in page %}
+<tr><td><a href="{{ r.router.get_absolute_url }}">{{ r.router }}</a></td><td>{{ r.local }}</td><td>{{ r.vid }}</td>
+<td>{{ r.evidence }}{% if r.previous %}<br><span class="text-warning">{% trans "Previous observation" %} · {{ r.observed }}</span>{% endif %}</td><td>{{ r.mac }} {{ r.ips }}</td><td>{% if r.hint or r.remote_port %}{{ r.hint }} {{ r.remote_port }}{% else %}—{% endif %}</td>
+<td>{% if r.target %}<a href="{{ r.target.get_absolute_url }}">{{ r.target }}</a> {{ r.peer }}{% if r.peer_busy %} <span class="text-warning">{% trans "MAC owner already cabled" %}</span>{% endif %}{% else %}—{% endif %}</td>
+<td>{% if r.connect %}<a class="btn btn-sm btn-primary text-nowrap" href="?{% if query %}{{ query }}&amp;{% endif %}connect={{ r.connect }}&amp;page={{ page.number }}">{% trans "Add cable" %}</a>{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8">{% trans "No connections match the current filters." %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if page.has_previous %}<a href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}">←</a>{% endif %}
+{{ page.number }} / {{ page.paginator.num_pages }}
+{% if page.has_next %}<a href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}">→</a>{% endif %}
+{% endblock %}

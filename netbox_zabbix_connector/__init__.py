@@ -38,6 +38,7 @@ class NetBoxZabbixConnector(PluginConfig):
     author = name
     author_email = email
     base_url = 'netbox-zabbix-connector'
+    middleware = ['netbox_zabbix_connector.interface_connections.InterfaceConnectionsMiddleware']
     min_version = '4.7.0'
     max_version = '4.7.99'
     required_settings = []

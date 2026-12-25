@@ -2437,3 +2437,132 @@ msgstr "Введіть коректний URL."
 
 msgid "Enter a valid HTTP or HTTPS URL."
 msgstr "Введіть коректний URL HTTP або HTTPS."
+
+msgid "Template groups (add missing templates)"
+msgstr "Групи шаблонів (додати відсутні шаблони)"
+
+msgid "On save, add missing templates from these groups to the main host only. Leave blank to skip."
+msgstr "Під час збереження відсутні шаблони з вибраних груп буде додано лише до основного вузла. Щоб пропустити цей крок, залиште поле порожнім."
+
+msgid "Template groups"
+msgstr "Групи шаблонів"
+
+msgid "Update host templates"
+msgstr "Оновити шаблони вузла"
+
+msgid "Update host groups"
+msgstr "Оновити групи вузлів"
+
+msgid "Templates to add"
+msgstr "Шаблони для додавання"
+
+msgid "Select groups to fill the template list. Only selected templates will be saved."
+msgstr "Виберіть групи для заповнення списку шаблонів. Збережуться лише вибрані шаблони."
+
+msgid "Deselecting an existing template unlinks it from this host."
+msgstr "Якщо зняти позначку з поточного шаблону, його буде від’єднано від вузла."
+
+msgid "Host templates changed or could not be loaded. Refresh the form."
+msgstr "Шаблони вузла змінилися або не завантажилися. Оновіть форму."
+
+msgid "Templates for selected devices"
+msgstr "Шаблони для вибраних пристроїв"
+
+msgid "Copying replaces pending template selections on checked rows. Existing Zabbix hosts keep their current templates."
+msgstr "Копіювання замінить вибір шаблонів у позначених рядках. Наявні вузли Zabbix збережуть поточні шаблони."
+
+msgid "Copy templates to checked rows"
+msgstr "Копіювати шаблони в позначені рядки"
+
+msgid "Rows updated"
+msgstr "Оновлено рядків"
+
+msgid "Select at least one template."
+msgstr "Виберіть хоча б один шаблон."
+
+msgid "Host groups to add"
+msgstr "Групи вузлів для додавання"
+
+msgid "Host groups for selected devices"
+msgstr "Групи вузлів для вибраних пристроїв"
+
+msgid "Copying replaces pending group selections. Existing Zabbix hosts keep their current groups."
+msgstr "Копіювання замінить вибір груп у позначених рядках. Наявні вузли Zabbix збережуть поточні групи."
+
+msgid "Copy host groups to checked rows"
+msgstr "Копіювати групи вузлів у позначені рядки"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "site matched Zabbix hostname"
+msgstr "Майданчик визначено за іменем вузла Zabbix"
+
+msgid "Linking will change the default site to"
+msgstr "Під час прив’язування майданчик за замовчуванням буде змінено на"
+
+msgid "You cannot change the site of this device."
+msgstr "У вас немає прав на зміну майданчика цього пристрою."
+
+msgid "Logical connections from IPv4 /30 networks"
+msgstr "Логічні з’єднання за мережами IPv4 /30"
+
+msgid "Inventory logging level"
+msgstr "Рівень журналювання інвентаризації"
+
+msgid "Debug"
+msgstr "Налагодження"
+
+msgid "Info"
+msgstr "Інформація"
+
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Connect logically"
+msgstr "Створити логічне з’єднання"
+
+msgid "Logical LAG"
+msgstr "Логічне з’єднання LAG"
+
+msgid "Remote LAG"
+msgstr "Віддалений LAG"
+
+msgid "Current connection"
+msgstr "Поточне з’єднання"
+
+msgid "Save manual connection"
+msgstr "Зберегти ручне з’єднання"
+
+msgid "Disconnect logical link"
+msgstr "Видалити логічне з’єднання"
+
+msgid "Disconnect this logical pair and prevent automatic recreation? Member cables will remain connected."
+msgstr "Видалити це логічне з’єднання й заборонити автоматичне відновлення? Кабелі учасників залишаться підключеними."
+
+msgid "Choose LAG interfaces on two different devices."
+msgstr "Виберіть LAG на двох різних пристроях."
+
+msgid "This manual connection has changed. Reload the page."
+msgstr "З’єднання змінилося. Оновіть сторінку."
+
+msgid "One of these interfaces already has a connection."
+msgstr "Один із цих інтерфейсів уже підключено."
+
+msgid "Select an interface on the remote device."
+msgstr "Виберіть інтерфейс на віддаленому пристрої."
+
+msgid "This connection has changed. Reload the page."
+msgstr "З’єднання змінилося. Оновіть сторінку."
+
+msgid "Maximum snapshot age (minutes)"
+msgstr "Максимальний вік знімка (хвилини)"
+
+msgid "Applies to SSH inventory and connection discovery, including SNMP forwarding tables and LLDP."
+msgstr "Застосовується до інвентаризації через SSH та виявлення з’єднань, включно з таблицями MAC через SNMP і LLDP."
+
+msgid "Maximum MAC sample time difference (minutes)"
+msgstr "Максимальна різниця часу збору MAC-адрес (хвилини)"
+
+msgid "Largest time difference allowed between the two ports’ MAC samples. Zero requires identical timestamps."
+msgstr "Допустима різниця часу збору MAC-адрес на двох портах. Якщо вказано нуль, позначки часу мають збігатися."

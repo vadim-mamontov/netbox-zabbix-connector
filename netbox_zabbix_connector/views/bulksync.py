@@ -8,7 +8,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.http import QueryDict
+from netbox_zabbix_connector.utils.sync_filters import remember, stored_query
 from django.views import View
 from dcim.filtersets import DeviceFilterSet
 from dcim.models import Device, Site, DeviceRole, DeviceType
@@ -30,6 +32,16 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
     direction = 'to'
 
     def get(self, request):
+        if request.GET.get('reset') == '1':
+            remember(request.user.config, self.direction, QueryDict())
+            return redirect(request.path)
+        if not request.GET:
+            saved = stored_query(request.user.config, self.direction)
+            if saved:
+                server = QueryDict(saved).get('server')
+                if not server or ZabbixServer.objects.restrict(request.user, 'view').filter(pk=server).exists():
+                    return redirect(request.path + '?' + saved)
+                remember(request.user.config, self.direction, QueryDict())
         return self.selection(request)
 
     def post(self, request):
@@ -110,6 +122,8 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
                     if request.GET.get('kind') == 'icmp' and not is_icmp(host) or request.GET.get('kind') == 'main' and is_icmp(host):
                         continue
                     context['items'].append({'id': host['hostid'], 'name': host.get('name') or host['host'], 'detail': host['host'], 'serial': inventory.get('serialno_a') or inventory.get('serialno_b', ''), 'ips': ', '.join(sorted(host_addresses(host))), 'icmp': is_icmp(host), 'polling_type': polling_type(host)})
+            if request.method == 'GET' and request.GET and server:
+                remember(request.user.config, self.direction, request.GET)
             if proceed:
                 if not server:
                     raise ValueError(_('Configure a Zabbix server first.'))
@@ -129,6 +143,12 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
         context = {'direction': self.direction, 'server': server, 'rows': [], 'selection_token': request.POST.get('selection_token') if apply else signing.dumps(state, salt=SALT, compress=True)}
         try:
             hosts, groups, templates = discover(server)
+            if self.direction == 'to':
+                from netbox_zabbix_connector.utils import ZabbixConnection
+                from netbox_zabbix_connector.utils.template_groups import catalog
+                with ZabbixConnection(server) as api:
+                    choices, context['template_members'] = catalog(api, templates)
+                context.update(template_groups=choices, templates=templates, hostgroups=sorted(groups, key=lambda g: g['name'].casefold()))
         except Exception as exc:
             messages.error(request, 'Unable to load Zabbix parameters: ' + str(exc))
             return self.selection(request)
@@ -143,8 +163,14 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
         selected_ids = set(request.POST.getlist('selected')) if apply else set(state['ids'])
         if not selected_ids.issubset(set(state['ids'])):
             raise PermissionDenied
+        sites = list(Site.objects.restrict(request.user, 'view').values_list('pk', 'slug')) if self.direction == 'from' else []
         import_settings = ZabbixInventorySyncSettings.load() if self.direction == 'from' else None
         parents = [hosts_by_id[pk] for pk in state['ids'] if pk in hosts_by_id and not is_icmp(hosts_by_id[pk])]
+        if import_settings:
+            context['default_site_targets'] = [
+                'device:' + str(d.pk) for d in devices if d.site_id == import_settings.default_site_id
+            ]
+            site_names = dict(Site.objects.restrict(request.user, 'view').values_list('pk', 'name'))
         for pk in state['ids']:
             row = {'id': pk, 'checked': pk in selected_ids and pk not in completed, 'result': completed.get(pk, ''), 'error': '', 'reason': ''}
             if self.direction == 'to':
@@ -165,10 +191,10 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 group_default = next((group['groupid'] for group in groups if group['name'] == 'Linux servers'), groups[0]['groupid'] if groups else '')
                 template_default = next((template['templateid'] for template in templates if template['name'] == 'Linux by Zabbix agent'), '')
                 initial = {'mode': 'link' if main else 'create', 'hostid': main['hostid'] if main else '', 'host': device.name, 'name': device.name, 'ip': primary, 'hostgroups': [group_default] if group_default else [], 'templates': [template_default] if template_default else [], 'dependent_hostids': dependents}
-                form = ToZabbixForm(request.POST if apply and row['checked'] else None, prefix='row-' + pk, initial=initial, hosts=hosts, groups=groups, templates=templates, interfaces=interfaces)
+                form = ToZabbixForm(request.POST if apply and row['checked'] else None, prefix='row-' + pk, initial=initial, hosts=hosts, groups=groups, templates=templates, interfaces=interfaces, template_groups=choices)
                 row['reason'] = reason or 'No probable match; create defaults are prefilled'
                 row['essential'] = [form[name] for name in ('mode', 'hostid', 'host', 'ip', 'interface_type')]
-                row['common'] = [form[name] for name in ('name', 'hostgroups', 'templates', 'dependent_hostids', 'icmp_interfaces', 'delete_removed_dependents', 'dns', 'useip', 'agent_port')]
+                row['common'] = [form[name] for name in ('name', 'hostgroups', 'link_hostgroups', 'update_templates', 'template_groups', 'templates', 'link_templates', 'dependent_hostids', 'icmp_interfaces', 'delete_removed_dependents', 'dns', 'useip', 'agent_port')]
                 row['agent'] = [(str(kind), [form[name] for name in names]) for kind, names in [('1', ['tls_connect', 'tls_accept', 'tls_psk_identity', 'tls_psk', 'tls_issuer', 'tls_subject']), ('2', [name for name in form.fields if name.startswith('snmp_')]), ('3', [name for name in form.fields if name.startswith('ipmi_')])]]
             else:
                 host = hosts_by_id.get(pk)
@@ -191,11 +217,15 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 initial = {'mode': ('dependent' if dependent else 'link') if target else 'create', 'target': target, 'name': host.get('name') or host['host'], 'serial': inventory.get('serialno_a') or inventory.get('serialno_b', ''), 'site': device.site_id if device else None, 'role': device.role_id if device else None, 'device_type': device.device_type_id if device else None}
                 form = FromZabbixForm(request.POST if apply and row['checked'] else None, prefix='row-' + pk, initial=initial, devices=devices, parents=[parent for parent in parents if parent['hostid'] != pk], user=request.user)
                 from netbox_zabbix_connector.utils.import_defaults import suggest_defaults
-                suggestions, suggestion_reasons = suggest_defaults(host, form, import_settings)
+                suggestions, suggestion_reasons = suggest_defaults(host, form, import_settings, sites=sites)
+                if 'site matched Zabbix hostname' in suggestion_reasons:
+                    matched = suggestions['site']
+                    if import_settings.default_site_id and matched != import_settings.default_site_id:
+                        row.update(matched_site_id=matched, matched_site=site_names.get(matched))
                 if device:
                     # Linking retains the existing device. If switched to Create,
                     # prefill strong Zabbix matches instead of an unrelated matched device type.
-                    suggestions = {key: value for key,value in suggestions.items() if key in ('device_type','role') and any(reason.startswith(key.replace('_',' ')+' matched') for reason in suggestion_reasons)}
+                    suggestions = {key: value for key,value in suggestions.items() if key in ('site','device_type','role') and any(reason.startswith(key.replace('_',' ')+' matched') for reason in suggestion_reasons)}
                 form.initial.update(suggestions)
                 if suggestion_reasons:
                     reason = (reason + '; ' if reason else '') + '; '.join(suggestion_reasons)
@@ -225,10 +255,12 @@ class BulkSyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
                         if data['mode'] == 'create':
                             create_host(request.user, row['device'], server, data)
                         else:
-                            link_hosts(request.user, row['device'], server, data['hostid'], data['dependent_hostids'], data['delete_removed_dependents'], data['icmp_interfaces'])
+                            link_hosts(request.user, row['device'], server, data['hostid'], data['dependent_hostids'], data['delete_removed_dependents'], data['icmp_interfaces'], template_ids=data['link_templates'] if data['update_templates'] else [], hostgroup_ids=data['link_hostgroups'])
                         device = row['device']
                     else:
                         data['_device_queryset'] = device_queryset(request.user)
+                        data['_matched_site_id'] = row.get('matched_site_id')
+                        data['_default_site_id'] = import_settings.default_site_id
                         device = import_host(request.user, server, row['host'], data, targets)
                         targets[row['id']] = device
                     completed[row['id']] = {'message': 'Applied successfully', 'device_id': device.pk}

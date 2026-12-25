@@ -1,5 +1,6 @@
 """Conservative suggestions for the editable bulk import form."""
 import re
+from .site_matching import match_site
 from netbox_zabbix_connector.utils.bulk_matching import normalize
 from netbox_zabbix_connector.utils.inventory_sync import infer_vendor
 
@@ -51,7 +52,7 @@ def match_device_type(host, types):
     return winners[0], 'device type matched Zabbix model/vendor: '+str(winners[0])
 
 
-def suggest_defaults(host, form, settings):
+def suggest_defaults(host, form, settings, sites=None):
     inventory=dict(host.get('inventory') or {})
     if not inventory.get('model') and host.get('_model'):
         inventory['model']=host['_model']
@@ -59,6 +60,12 @@ def suggest_defaults(host, form, settings):
     evidence=' '.join(t.get('name',t.get('host','')) for t in host.get('parentTemplates',[]))+' '+' '.join(g.get('name','') for g in host.get('hostgroups',[]))
     vendor=infer_vendor(inventory,evidence)
     reasons=[]; result={}
+    if sites is None:
+        sites = form.fields['site'].queryset.values_list('pk', 'slug')
+    site_id = match_site(host, sites)
+    if site_id is not None:
+        result['site'] = site_id
+        reasons.append('site matched Zabbix hostname')
     models=[inventory.get(k,'') for k in ('model','hardware','hardware_full')]+host.get('_model_values',[])+[host.get('_model','')]
     matched, explanation=match_device_type(host, form.fields['device_type'].queryset.select_related('manufacturer'))
     reasons.append(explanation)

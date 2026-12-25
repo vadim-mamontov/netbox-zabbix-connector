@@ -28,3 +28,5 @@ from .zabbixmaintenancetagassignment import *
 
 from .zabbixproblem import *
 from .zabbixevent import *
+
+from .logical_connection import *

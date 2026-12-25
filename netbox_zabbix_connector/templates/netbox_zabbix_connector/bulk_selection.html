@@ -22,7 +22,7 @@
  <div class="col-md-3"><label class="form-label" for="tag_value">{% translate "Tag value" %}</label><input class="form-control" id="tag_value" name="tag_value" value="{{ filters.tag_value }}"></div>
  <div class="col-md-3"><label class="form-label" for="kind">{% translate "Host type" %}</label><select class="form-select" id="kind" name="kind"><option value="">{% translate "All" %}</option><option value="main" {% if filters.kind == 'main' %}selected{% endif %}>{% translate "Main" %}</option><option value="icmp" {% if filters.kind == 'icmp' %}selected{% endif %}>{% translate "ICMP" %}</option></select></div>
  {% endif %}
- <div class="col-12"><button type="submit" class="btn btn-primary">{% translate "Filter" %}</button></div>
+ <div class="col-12"><button type="submit" class="btn btn-primary">{% translate "Filter" %}</button> <a class="btn btn-outline-secondary" href="?reset=1">{% translate "Reset" %}</a></div>
 </div></form>
 <form method="post" id="bulk-selection">{% csrf_token %}<input type="hidden" name="server" value="{{ server.pk }}">
  <div class="d-flex align-items-center gap-3 mb-3"><button class="btn btn-success" {% if not server %}disabled{% endif %}>{% if direction == 'to' %}{% translate 'Go to Sync to Zabbix parameters' %}{% else %}{% translate 'Go to Sync from Zabbix parameters' %}{% endif %}</button><span id="selected-count" role="status">{% translate "0 selected" %}</span></div>

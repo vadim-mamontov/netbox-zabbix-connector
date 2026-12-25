@@ -6,3 +6,5 @@ prune dist
 prune release
 global-exclude __pycache__ *.py[cod]
 include contrib/compile_translations.py contrib/check_i18n.py
+
+recursive-include collector *.py *.md *.example.json *.timer *.service

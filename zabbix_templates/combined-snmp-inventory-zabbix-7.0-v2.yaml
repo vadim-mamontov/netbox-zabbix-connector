@@ -1673,7 +1673,7 @@ zabbix_export:
           name: 'SNMP inventory: LAG member evidence (raw SNMP)'
           key: std.snmp.inventory.lag.walk
           type: SNMP_AGENT
-          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.31.1.2.1.3,1.2.840.10006.300.43.1.1.1.1.2,1.2.840.10006.300.43.1.2.1.1.12,1.2.840.10006.300.43.1.2.1.1.13]
+          snmp_oid: walk[1.3.6.1.2.1.31.1.1.1.1,1.3.6.1.2.1.2.2.1.2,1.3.6.1.2.1.2.2.1.3,1.3.6.1.2.1.31.1.2.1.3,1.2.840.10006.300.43.1.1.1.1.2,1.2.840.10006.300.43.1.1.1.1.4,1.2.840.10006.300.43.1.1.1.1.7,1.2.840.10006.300.43.1.1.1.1.8,1.2.840.10006.300.43.1.1.1.1.10,1.2.840.10006.300.43.1.2.1.1.12,1.2.840.10006.300.43.1.2.1.1.13]
           delay: '{$STD.SNMP.EXT.LAG.INTERVAL}'
           history: '0'
           trends: '0'
@@ -1832,7 +1832,11 @@ zabbix_export:
                           conflicting_stack:chosen!==null && st.some(function(x){return x!==chosen;})});
                   });
                   var aggregators=Object.keys(agg).map(Number).sort(function(a,b){return a-b;}).map(function(ix){
-                      return {if_index:ix,interface:ifInfo(ix),evidence:agg[ix]};
+                      return {if_index:ix,interface:ifInfo(ix),evidence:agg[ix],
+                          actor_system:mac(column(lagPrefix+'1.1.1.1.4')[ix]),
+                          actor_key:num(column(lagPrefix+'1.1.1.1.7')[ix]),
+                          partner_system:mac(column(lagPrefix+'1.1.1.1.8')[ix]),
+                          partner_key:num(column(lagPrefix+'1.1.1.1.10')[ix])};
                   });
                   return result({table:'lag_membership',scope:'members_and_aggregates_in_polled_context',
                       coverage:rows.length?'member_evidence_observed':aggregators.length?'aggregators_observed_membership_unknown':'no_lag_evidence_not_proof_of_absence',

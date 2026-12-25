@@ -1,5 +1,6 @@
 from django.utils.translation import gettext_lazy as _
 import logging
+from netbox_zabbix_connector.utils.template_groups import catalog
 import re
 
 from django.contrib import messages
@@ -31,8 +32,9 @@ def _api_hosts(server, query='', tag_name='', tag_value=''):
 def _api_reference_data(server):
     with ZabbixConnection(server) as api:
         groups = api.hostgroup.get(output=['groupid', 'name'])
-        templates = api.template.get(output=['templateid', 'host', 'name'])
-    return groups, templates
+        templates = api.template.get(output=['templateid', 'host', 'name'], selectTemplateGroups=['groupid', 'name'])
+        choices, members = catalog(api, templates)
+    return groups, templates, choices, members
 
 
 def _status(value):
@@ -71,7 +73,7 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
         if server:
             try:
                 context['hosts'] = _api_hosts(server, query, tag_name, tag_value)
-                context['hostgroups'], context['templates'] = _api_reference_data(server)
+                context['hostgroups'], context['templates'], context['template_groups'], context['template_members'] = _api_reference_data(server)
             except Exception as exc:
                 logger.exception('Unable to query Zabbix server %s', server)
                 context['error'] = str(exc)
@@ -151,28 +153,41 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
             try:
                 from netbox_zabbix_connector.utils.bulk_actions import link_hosts
                 selected_ips = request.POST.getlist('link_icmp_interfaces') if request.POST.get('create_link_icmp') else []
-                previous_assignments = None
-                if request.POST.get('edit_assignments'):
+                update_groups = bool(request.POST.get('edit_assignments'))
+                update_templates = bool(request.POST.get('update_templates'))
+                current = bool(link and link.zabbixserver_id == server.pk and str(link.hostid) == hostid)
+                selected = list(dict.fromkeys(request.POST.getlist('edit_templates'))) if update_templates else []
+                previous_assignments = {}
+                if update_groups or (current and update_templates):
                     if not request.user.has_perm('netbox_zabbix_connector.change_zabbixdevicelink'):
                         raise ValueError(_('You do not have permission to edit host assignments.'))
-                    if not link or link.zabbixserver_id != server.pk or link.hostid != hostid:
+                    if not current:
                         raise ValueError(_('Save the new host link first, then reopen Edit link to change its groups or templates.'))
-                    groups = request.POST.getlist('edit_hostgroups')
-                    templates = request.POST.getlist('edit_templates')
-                    if not groups:
-                        raise ValueError(_('Choose at least one host group.'))
                     with ZabbixConnection(server) as api:
                         rows = api.host.get(hostids=hostid, output=['hostid'], selectHostGroups=['groupid'], selectParentTemplates=['templateid'])
                         if not rows:
                             raise ValueError(_('The linked Zabbix host is missing or inaccessible.'))
-                        previous_assignments = rows[0]
-                        api.host.update(hostid=hostid, groups=[{'groupid': g} for g in groups], templates=[{'templateid': t} for t in templates])
+                        changes = {}
+                        if update_groups:
+                            groups = request.POST.getlist('edit_hostgroups')
+                            if not groups:
+                                raise ValueError(_('Choose at least one host group.'))
+                            changes['groups'] = [{'groupid': g} for g in groups]
+                            previous_assignments['groups'] = rows[0]['hostgroups']
+                        if update_templates:
+                            baseline = request.POST.get('template_baseline')
+                            existing = {str(t['templateid']) for t in rows[0]['parentTemplates']}
+                            if baseline is None or set(filter(None, baseline.split(','))) != existing:
+                                raise ValueError(_('Host templates changed or could not be loaded. Refresh the form.'))
+                            changes['templates'] = [{'templateid': t} for t in selected]
+                            previous_assignments['templates'] = rows[0]['parentTemplates']
+                        api.host.update(hostid=hostid, **changes)
                 try:
-                    main = link_hosts(request.user, device, server, hostid, request.POST.getlist('dependent_hostids'), bool(request.POST.get('delete_removed_dependents')), selected_ips)
+                    main = link_hosts(request.user, device, server, hostid, request.POST.getlist('dependent_hostids'), bool(request.POST.get('delete_removed_dependents')), selected_ips, template_ids=[] if current else selected)
                 except Exception:
-                    if previous_assignments is not None:
+                    if previous_assignments:
                         with ZabbixConnection(server) as api:
-                            api.host.update(hostid=hostid, groups=previous_assignments['hostgroups'], templates=previous_assignments['parentTemplates'])
+                            api.host.update(hostid=hostid, **previous_assignments)
                     raise
                 messages.success(request, (_('Linked %(value0)s to Zabbix host %(value1)s.') % {'value0': device.name, 'value1': main.name or main.host}))
                 return redirect(f'/dcim/devices/{device.pk}/zabbix/')
@@ -186,7 +201,7 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
             try:
                 with ZabbixConnection(server) as api:
                     hostgroups = [{'groupid': value} for value in request.POST.getlist('hostgroups')]
-                    template_ids = request.POST.getlist('templates')
+                    template_ids = list(dict.fromkeys(request.POST.getlist('templates')))
                     if not hostgroups:
                         raise ValueError(_('Choose at least one Zabbix host group.'))
                     host_name = request.POST.get('host', '').strip() or slugify(device.name)

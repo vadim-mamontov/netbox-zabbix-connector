@@ -1,0 +1,13 @@
+{
+  "server": "192.0.2.10",
+  "port": 10051,
+  "workers": 4,
+  "timeout": 35,
+  "user": "inventory",
+  "identity": "/etc/nbx-ssh/id_routeros",
+  "known_hosts": "/etc/nbx-ssh/known_hosts",
+  "hosts": [
+    {"host": "router-01", "address": "192.0.2.21"},
+    {"host": "router-02", "address": "192.0.2.22", "port": 22}
+  ]
+}

@@ -6,7 +6,7 @@ from core.models import Job
 from netbox.jobs import JobRunner, JobFailed
 from netbox_zabbix_connector.models import ZabbixDeviceLink
 from netbox_zabbix_connector.utils.inventory_lock import device_inventory_lock
-from netbox_zabbix_connector.utils.inventory_sync import sync_linked_device, _sync_device
+from netbox_zabbix_connector.utils.inventory_sync import sync_linked_device
 from netbox_zabbix_connector.systemjobs.sync_linked_inventory import InventoryJobLogger
 
 
@@ -31,7 +31,7 @@ class DeviceInventoryJob(JobRunner):
             topology = stats.pop('topology_snapshots', {})
             self.job.data = {'link_pk': link.pk, 'device_id': link.device_id, 'server_id': link.zabbixserver_id, 'hostid': link.hostid, 'topology': topology, 'stats': stats, 'inventory_complete': not bool(stats.get('failed_tables'))}
             self.job.save(update_fields=['data'])
-            log.info('Inventory complete for %s: %s. Saved %s topology tables for the dependent connection job.', link.device, stats, len(topology))
+            log.info('Inventory complete for %s: %s. Saved %s topology tables for the dependent connection job.', link.device, stats, max(0, len(topology)-1))
             if stats.get('failed_tables'):
                 raise JobFailed()
 
@@ -42,11 +42,20 @@ class InventoryConnectionsJob(JobRunner):
 
     def run(self, inventory_job_ids, **kwargs):
         log = InventoryJobLogger(self.logger, self.job)
+        from netbox_zabbix_connector.utils.routeros import REVIEW
+        from netbox_zabbix_connector.utils.ssh_review import candidates
+        observations = {}
+        discovered = []
+        successful = set()
         failures = created = 0
         for pk in inventory_job_ids:
             job = Job.objects.filter(pk=pk).first()
             data = job.data or {} if job else {}
-            if not job or not data.get('inventory_complete') or data.get('skipped'):
+            if not data.get('inventory_complete') and REVIEW in data.get('topology', {}):
+                # Unrelated inventory failures must not discard read-only SSH observations.
+                data = dict(data, topology={REVIEW: data['topology'][REVIEW]})
+                log.warning('Inventory job %s incomplete. Only SSH review observations will be processed.', pk)
+            elif not job or not data.get('inventory_complete') or data.get('skipped'):
                 log.warning('Inventory job %s produced no usable snapshot; connection discovery skipped.', pk)
                 continue
             if job.completed and job.completed < timezone.now() - timedelta(days=1):
@@ -60,18 +69,33 @@ class InventoryConnectionsJob(JobRunner):
                 if not acquired:
                     log.warning('Device %s is busy; connection discovery skipped for this run.', link.device)
                     continue
-                for key,snapshot in sorted(data.get('topology',{}).items(), key=lambda pair: '.lldp.' not in pair[0]):
+                before_failures = failures
+                if REVIEW in data.get('topology', {}):
+                    key, snapshot = REVIEW, data['topology'][REVIEW]
                     try:
                         with transaction.atomic():
                             current = ZabbixDeviceLink.objects.select_for_update().get(pk=link.pk)
-                            stats = _sync_device(current, {}, {key:snapshot}, allow_delete=False, log=log, source=key)
-                        created += stats['cables']
-                        log.info('Connections for %s, table %s: %s', link.device, key, stats)
+                            rows = candidates(current, snapshot)
+                            discovered.extend(rows)
+                            log.info('SSH discovery on %s: %s observations for review.', current.device, len(rows))
                     except Exception as exc:
                         failures += 1
                         log.error('Connections for %s, table %s failed (%s): %s; other devices continue.', link.device, key, type(exc).__name__, exc)
-        self.job.data = {'inventory_job_ids': inventory_job_ids, 'cables_created': created, 'failed_tables': failures}
+                if data.get('inventory_complete') and failures == before_failures:
+                    observations[link.device_id] = data.get('topology', {})
+                    successful.add(link.device_id)
+        from netbox_zabbix_connector.utils.logical_links import sync_logical_links
+        counts = {}
+        logical_created = logical_stale = 0
+        try:
+            logical_created, logical_stale = sync_logical_links(successful, log, observations, counts)
+            created = counts.get('created', 0)
+        except Exception as exc:
+            failures += 1
+            counts.clear()
+            log.error('Topology reconciliation rolled back (%s): %s', type(exc).__name__, exc)
+        self.job.data = {'logical_created': logical_created, 'logical_stale': logical_stale, 'discovered_connections': discovered, 'inventory_job_ids': inventory_job_ids, 'cables_created': created, 'tunnels_created': counts.get('tunnels',0), 'failed_tables': failures}
         self.job.save(update_fields=['data'])
-        log.info('Connection discovery complete: cables created=%s, failed tables=%s', created, failures)
+        log.info('Connection discovery complete: cables created=%s, tunnels created=%s, failed tables=%s', created, counts.get('tunnels',0), failures)
         if failures:
             raise JobFailed()

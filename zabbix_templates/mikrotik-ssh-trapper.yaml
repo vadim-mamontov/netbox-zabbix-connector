@@ -1,0 +1,177 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: ec33fc35db534ae5bd4f2f279685fd37
+      name: Templates/Standard SNMP Inventory
+  templates:
+    - uuid: 5aafd2d49d884927878aacff000751e5
+      template: MikroTik SSH inventory by trapper
+      name: MikroTik SSH inventory by trapper
+      groups:
+        - name: Templates/Standard SNMP Inventory
+      macros:
+        - macro: '{$SSH.COLLECTOR.IP}'
+          value: '127.0.0.1'
+      items:
+        - uuid: 108c800fe86c4b2690a0125941d27679
+          name: 'RouterOS SSH bridges'
+          type: TRAP
+          key: mikrotik.ssh.bridges.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: f72048eb2fcd49459d498c5edf83f161
+          name: 'RouterOS SSH ports'
+          type: TRAP
+          key: mikrotik.ssh.ports.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: c61ca4ae23f4403eb8ce07a0cea0a876
+          name: 'RouterOS SSH vlans'
+          type: TRAP
+          key: mikrotik.ssh.vlans.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: dfbaeaeb1f4c483fb54b118f872bfa25
+          name: 'RouterOS SSH hosts'
+          type: TRAP
+          key: mikrotik.ssh.hosts.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 36f68d76c114498ca8b3e4e6c3cbf6c3
+          name: 'RouterOS SSH hosts1'
+          type: TRAP
+          key: mikrotik.ssh.hosts1.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: eb0b90c79ffc4f3580753abd43a22669
+          name: 'RouterOS SSH hosts2'
+          type: TRAP
+          key: mikrotik.ssh.hosts2.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 129f05949f7a4c96aa0d00755a266d35
+          name: 'RouterOS SSH hosts3'
+          type: TRAP
+          key: mikrotik.ssh.hosts3.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: c8878d5375bc407aa55a77ac0e7af66d
+          name: 'RouterOS SSH hosts4'
+          type: TRAP
+          key: mikrotik.ssh.hosts4.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: e72ce176d8794364b9b33bc4c78fdd9a
+          name: 'RouterOS SSH hosts5'
+          type: TRAP
+          key: mikrotik.ssh.hosts5.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: bcd87bc5abe1421a96c9b28f998e071b
+          name: 'RouterOS SSH hosts6'
+          type: TRAP
+          key: mikrotik.ssh.hosts6.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 26618ec0901d41da8ad0ed90fdeb7c6f
+          name: 'RouterOS SSH hosts7'
+          type: TRAP
+          key: mikrotik.ssh.hosts7.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: e617e19782834e9b94811e2f48909889
+          name: 'RouterOS SSH bonds'
+          type: TRAP
+          key: mikrotik.ssh.bonds.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: ef84105255224923adc335c1cc296950
+          name: 'RouterOS SSH neighbors'
+          type: TRAP
+          key: mikrotik.ssh.neighbors.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 9026249c31e84ef4a102157653a843cb
+          name: 'RouterOS SSH arp'
+          type: TRAP
+          key: mikrotik.ssh.arp.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 5e302f94dfb6410db0b4a19a12109406
+          name: 'RouterOS SSH interfaces'
+          type: TRAP
+          key: mikrotik.ssh.interfaces.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 7784d4ba68e2489da28ebe66ab1d29d4
+          name: 'RouterOS SSH addresses'
+          type: TRAP
+          key: mikrotik.ssh.addresses.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: 32f455077c4f45b29a14aa44698fbbf8
+          name: 'RouterOS SSH hardware'
+          type: TRAP
+          key: mikrotik.ssh.hardware.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'
+        - uuid: b7faa7ca4be64d7aa41b00bdd3764df3
+          name: 'RouterOS SSH lacp'
+          type: TRAP
+          key: mikrotik.ssh.lacp.json
+          delay: '0'
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          allowed_hosts: '{$SSH.COLLECTOR.IP}'

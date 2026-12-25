@@ -1,0 +1,6 @@
+{% extends 'dcim/interface.html' %}
+{% block extra_controls %}
+  {% if lag_peer %}<a class="btn btn-outline-secondary" href="{{ lag_peer.get_absolute_url }}">{{ lag_peer.device }} / {{ lag_peer }}</a>{% endif %}
+  {% if can_edit_lag %}{% include 'netbox_zabbix_connector/buttons/lag.html' %}{% endif %}
+  {{ block.super }}
+{% endblock %}

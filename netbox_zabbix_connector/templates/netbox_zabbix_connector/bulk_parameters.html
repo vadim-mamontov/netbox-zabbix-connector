@@ -5,10 +5,41 @@
 {% block content %}
 <h1>{% if direction == 'to' %}{% translate 'Sync to Zabbix parameters' %}{% else %}{% translate 'Sync from Zabbix parameters' %}{% endif %}</h1><p>{% translate "Server:" %} <strong>{{ server }}</strong>{% translate ". Review suggested matches and defaults before applying the checked rows." %}</p>
 <form method="post" enctype="multipart/form-data" id="bulk-parameters">{% csrf_token %}<input type="hidden" name="stage" value="apply"><input type="hidden" name="selection_token" value="{{ selection_token }}">
- <div class="d-flex gap-3 align-items-center mb-3"><button class="btn btn-success" type="submit">{% translate "Apply selected rows" %}</button><a class="btn btn-outline-secondary" href="{% if direction == 'to' %}{% url 'plugins:netbox_zabbix_connector:sync_to_zabbix' %}{% else %}{% url 'plugins:netbox_zabbix_connector:sync_from_zabbix' %}{% endif %}?server={{ server.pk }}">{% translate "Back to selection" %}</a><span id="selected-count" role="status"></span></div>
+ <div class="d-flex gap-3 align-items-center mb-3"><button class="btn btn-success" type="submit">{% translate "Apply selected rows" %}</button><a class="btn btn-outline-secondary" href="{% if direction == 'to' %}{% url 'plugins:netbox_zabbix_connector:sync_to_zabbix' %}{% else %}{% url 'plugins:netbox_zabbix_connector:sync_from_zabbix' %}{% endif %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">{% translate "Back to selection" %}</a><span id="selected-count" role="status"></span></div>
+ {% if direction == 'to' %}
+ <section class="card mb-3" aria-labelledby="bulk-hostgroups-label">
+   <div class="card-body">
+     <label class="form-label" id="bulk-hostgroups-label" for="bulk-hostgroups">{% translate "Host groups for selected devices" %}</label>
+     <select class="form-select" id="bulk-hostgroups" multiple>
+       {% for group in hostgroups %}<option value="{{ group.groupid }}">{{ group.name }}</option>{% endfor %}
+     </select>
+     <p class="text-muted mt-2">{% translate "Copying replaces pending group selections. Existing Zabbix hosts keep their current groups." %}</p>
+     <button type="button" class="btn btn-primary" id="copy-hostgroups">{% translate "Copy host groups to checked rows" %}</button>
+     <span class="ms-2" role="status" id="hostgroups-result" data-label="{% translate 'Rows updated' %}" data-empty="{% translate 'Choose at least one group.' %}"></span>
+   </div>
+ </section>
+ <section class="card mb-3" aria-labelledby="bulk-template-heading">
+   <div class="card-body">
+     <h2 class="card-title" id="bulk-template-heading">{% translate "Templates for selected devices" %}</h2>
+     <div class="row g-3">
+       <div class="col-md-6">{% include 'netbox_zabbix_connector/template_group_select.html' with control_id='bulk-template-groups' %}</div>
+       <div class="col-md-6">
+         <label class="form-label" for="bulk-templates">{% translate "Templates" %}</label>
+         <select id="bulk-templates" class="form-select" multiple>
+           {% for template in templates %}<option value="{{ template.templateid }}">{{ template.name }}</option>{% endfor %}
+         </select>
+       </div>
+     </div>
+     <p class="text-muted mt-2">{% translate "Copying replaces pending template selections on checked rows. Existing Zabbix hosts keep their current templates." %}</p>
+     <button class="btn btn-primary" type="button" id="copy-templates">{% translate "Copy templates to checked rows" %}</button>
+     <span class="ms-2" role="status" id="copy-result" data-label="{% translate 'Rows updated' %}" data-empty="{% translate 'Select at least one template.' %}"></span>
+   </div>
+ </section>
+ {% endif %}
  <div class="table-responsive"><table class="table table-hover"><thead><tr><th style="width:3rem"><input class="form-check-input" type="checkbox" id="check-all" aria-label="{% translate 'Check all rows' %}"></th><th style="min-width:12rem">{% translate "Source / match" %}</th><th style="min-width:40rem">{% translate "Parameters" %}</th></tr></thead><tbody>
  {% for row in rows %}<tr class="sync-row" data-row="{{ row.id }}"><td><input class="form-check-input row-check" type="checkbox" name="selected" value="{{ row.id }}" {% if row.checked %}checked{% endif %} {% if row.result or not row.form %}disabled{% endif %} aria-label="Apply {{ row.label }}"></td><td><strong>{{ row.label }}</strong><div class="small mt-2">{% blocktranslate with value0=row.source_ips|default:"—" %}IP: {{ value0 }}{% endblocktranslate %}<br>{% blocktranslate with value0=row.source_serial|default:"—" %}Serial: {{ value0 }}{% endblocktranslate %}</div><p class="text-muted">{{ row.reason|sync_explanation }}</p>{% if row.result %}<div class="alert alert-success">{% translate row.result.message %}</div>{% endif %}{% if row.error %}<div class="alert alert-danger">{{ row.error }}</div>{% endif %}{{ row.form.non_field_errors }}</td><td>
  {% if row.form %}<div class="row g-3 border rounded p-3">{% for field in row.essential %}{% include 'netbox_zabbix_connector/bulk_field.html' %}{% endfor %}</div>
+ {% if row.matched_site %}<div class="alert alert-info mt-2 site-preview" hidden>{% translate "Linking will change the default site to" %} <strong>{{ row.matched_site }}</strong></div>{% endif %}
  <details class="mt-3" {% if row.form.errors %}open{% endif %}><summary class="btn btn-outline-secondary">{% translate "+ Additional parameters" %}</summary><div class="row g-3 border rounded p-3 mt-2">{% for field in row.common %}{% include 'netbox_zabbix_connector/bulk_field.html' %}{% endfor %}</div>
  {% if row.device %}<a class="btn btn-outline-secondary mt-2" href="/dcim/devices/{{ row.device.pk }}/interfaces/" target="_blank" rel="noopener">{% translate "Manage device interfaces and IPs" %}</a>{% endif %}
  {% for kind, fields in row.agent %}<div class="row g-3 border rounded p-3 mt-2 agent-settings" data-agent="{{ kind }}">{% for field in fields %}{% include 'netbox_zabbix_connector/bulk_field.html' %}{% endfor %}</div>{% endfor %}
@@ -16,13 +47,17 @@
  </td></tr>{% endfor %}
  </tbody></table></div><button class="btn btn-success" type="submit">{% translate "Apply selected rows" %}</button>
 </form>
+{% if direction == 'from' %}{{ default_site_targets|json_script:"default-site-targets" }}{% endif %}
 <script>
 (() => {
  const form=document.getElementById('bulk-parameters'), rows=[...form.querySelectorAll('.sync-row')], all=document.getElementById('check-all');
  const direction='{{ direction }}', defaults={'1':'10050','2':'161','3':'623','4':'12345'};
+ const defaultSites=new Set(JSON.parse(document.getElementById('default-site-targets')?.textContent || '[]'));
  function input(row,name){return row.querySelector('[name="row-'+row.dataset.row+'-'+name+'"]');}
  function update(row){
   const check=row.querySelector('.row-check'), mode=input(row,'mode');if(!mode)return;
+  const preview=row.querySelector('.site-preview');
+  if(preview)preview.hidden=!check.checked||mode.value!=='link'||!defaultSites.has(input(row,'target').value);
   const creating=mode.value==='create', kind=input(row,'interface_type');
   if(direction==='to'){
    const main=input(row,'hostid'), dependent=input(row,'dependent_hostids');
@@ -43,7 +78,10 @@
    let show=true;
    if(direction==='to'){
     if(name==='icmp_interfaces')show=true;
-    else if(name==='hostid'||name==='dependent_hostids'||name==='delete_removed_dependents')show=!creating;
+    else if(name==='update_templates')show=!creating;
+    else if(name==='template_groups')show=creating||input(row,'update_templates').checked;
+    else if(name==='link_templates')show=!creating&&input(row,'update_templates').checked;
+    else if(name==='link_hostgroups'||name==='hostid'||name==='dependent_hostids'||name==='delete_removed_dependents')show=!creating;
     else if(name!=='mode')show=creating;
    }else{if(name==='target')show=!creating;else if(name!=='mode')show=creating;}
    if(el.closest('.agent-settings'))show=creating&&kind&&el.closest('.agent-settings').dataset.agent===kind.value;
@@ -60,7 +98,12 @@
     if(name==='tls_issuer'||name==='tls_subject')show=kind.value==='1'&&(connect==='4'||accepts.includes('4'));
    }
    el.hidden=!show;
-   el.querySelectorAll('input,select,textarea').forEach(control=>{control.disabled=!check.checked;});
+   el.querySelectorAll('input,select,textarea').forEach(control=>{
+    control.disabled=!check.checked;
+    if(control.tomselect && control.tomselect.isDisabled===check.checked){
+      check.checked ? control.tomselect.enable() : control.tomselect.disable();
+    }
+   });
   });
   if(kind){const port=input(row,'agent_port');if(!row.dataset.kind)row.dataset.kind=kind.value;if(row.dataset.kind!==kind.value){if(!port.value||port.value===defaults[row.dataset.kind])port.value=defaults[kind.value];row.dataset.kind=kind.value;}}
  }
@@ -71,11 +114,12 @@
   const selected=rows.filter(row=>{const check=row.querySelector('.row-check');return check.checked&&!check.disabled;});
   if(!selected.length){event.preventDefault();return;}
   if(selected.some(row=>input(row,'mode')?.value==='link'&&input(row,'delete_removed_dependents')?.checked)&&!confirm('{% translate "Delete the removed dependent hosts from Zabbix for the checked rows? This cannot be undone." as js_text %}{{ js_text|escapejs }}')){event.preventDefault();return;}
-  const payload={};for(const [key,value] of new FormData(form)){if(!key.startsWith('row-')||value==='')continue; const control=form.querySelector('[name="'+CSS.escape(key)+'"]');if(control?.closest('.bulk-field')?.hidden)continue;(payload[key]??=[]).push(value);}
+  const payload={};for(const [key,value] of new FormData(form)){if(!key.startsWith('row-')||key.endsWith('-template_groups')||value==='')continue; const control=form.querySelector('[name="'+CSS.escape(key)+'"]');if(control?.closest('.bulk-field')?.hidden)continue;(payload[key]??=[]).push(value);}
   for(const [name,value] of [['rows_json',payload],['selected_json',selected.map(row=>row.dataset.row)]]){const el=document.createElement('input');el.type='hidden';el.name=name;el.value=JSON.stringify(value);form.append(el);}
   form.querySelectorAll('[name^="row-"],[name="selected"]').forEach(el=>el.disabled=true);
   form.querySelectorAll('button[type="submit"]').forEach(button=>{button.disabled=true;button.textContent='{% translate "Applying…" as js_text %}{{ js_text|escapejs }}';});
  });
 })();
 </script>
+{% if direction == 'to' %}{% include 'netbox_zabbix_connector/template_group_script.html' %}{% endif %}
 {% endblock %}

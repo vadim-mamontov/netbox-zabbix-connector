@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-zabbix-connector"
-version = "0.1.19"
+version = "0.1.47"
 authors = [
   { name="Opensource ICT Solutions", email="info@oicts.com" },
 ]
@@ -73,3 +73,7 @@ known-first-party = [
 quote-style = "single"
 
 
+
+[tool.setuptools.data-files]
+"share/netbox-zabbix-connector/collector" = ["collector/*.py", "collector/*.example.json", "collector/*.service", "collector/*.timer", "collector/*.md"]
+"share/netbox-zabbix-connector/zabbix_templates" = ["zabbix_templates/*.yaml"]

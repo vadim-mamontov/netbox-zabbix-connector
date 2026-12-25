@@ -1,4 +1,4 @@
-# Встановлення й перевірка — 0.1.19
+# Встановлення й перевірка — 0.1.47
 
 [Посібник](user_manual.md) · [Оновлення](upgrade.md) · [English](../installation.md) · [Русский](../ru/installation.md)
 
@@ -36,8 +36,8 @@ PLUGINS_CONFIG = {
 
 ```dockerfile
 FROM netboxcommunity/netbox:v4.7.6-5.1.2
-COPY plugins/netbox_zabbix_connector-0.1.19-py3-none-any.whl /tmp/
-RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.19-py3-none-any.whl
+COPY plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl /tmp/
+RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.47-py3-none-any.whl
 ```
 
 Додайте до наявного Compose override, зберігаючи порти, томи, оточення й інші плагіни. Вебслужба й обробники використовують один образ:
@@ -45,12 +45,12 @@ RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netb
 ```yaml
 services:
   netbox:
-    image: netbox-with-zabbix-connector:0.1.19
+    image: netbox-with-zabbix-connector:0.1.47
     build:
       context: .
       dockerfile: Dockerfile-Connector
   netbox-worker:
-    image: netbox-with-zabbix-connector:0.1.19
+    image: netbox-with-zabbix-connector:0.1.47
     build:
       context: .
       dockerfile: Dockerfile-Connector
@@ -74,13 +74,13 @@ docker compose logs --tail=100 netbox netbox-worker
 Приклади: NetBox /opt/netbox, venv /opt/netbox/venv, служби netbox і netbox-rq. Скоригуйте шляхи й назви. Помістіть wheel до /opt/netbox/plugins/ та дозвольте читання користувачу служби:
 
 ```bash
-sudo /opt/netbox/venv/bin/python -m pip install /opt/netbox/plugins/netbox_zabbix_connector-0.1.19-py3-none-any.whl
+sudo /opt/netbox/venv/bin/python -m pip install /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl
 ```
 
 Якщо замість pip використовується uv:
 
 ```bash
-sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.19-py3-none-any.whl
+sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl
 ```
 
 Додайте конфігурацію до /opt/netbox/netbox/netbox/configuration.py. Додайте постійний абсолютний шлях wheel до /opt/netbox/local_requirements.txt для перевстановлення під час оновлення NetBox. Збережіть сам файл:

@@ -46,7 +46,7 @@ def physical(iface):
 
 def port_name(value):
     value = re.sub(r'\s+', '', str(value or '')).lower()
-    for full, short in [('tengigabitethernet','te'),('gigabitethernet','gi'),('fastethernet','fa'),('ethernet','eth'),('ether','eth')]:
+    for full, short in [('tengigabitethernet','te'),('gigabitethernet','gi'),('fastethernet','fa'),('ethernet','eth'),('ether','eth'),('port-channel','po'),('portchannel','po')]:
         if value.startswith(full):
             return short + value[len(full):]
     return value
@@ -82,27 +82,7 @@ def find_port(device, names, mac=None):
     return None
 
 
-def ensure_cable(local, peer, reconcile, log):
-    if not physical(local) or not physical(peer):
-        log.warning('Cable skipped: %s -> %s identifies a logical/LAG interface, not two physical member ports. LLDP per-member port evidence is required.',local,peer)
-        return 0
-    key='cable:' + ':'.join(str(pk) for pk in sorted([local.pk,peer.pk]))
-    if local.cable_id or peer.cable_id:
-        if local.cable_id and local.cable_id==peer.cable_id:
-            if any(v.get('model')=='dcim.cable' and v.get('pk')==local.cable_id for v in reconcile.old.values()):
-                reconcile.remember(local.cable,key)
-            return 0
-        log.warning('Cable conflict: %s -> %s; an endpoint already has a different cable.',local,peer)
-        return 0
-    cable=Cable(a_terminations=[local],b_terminations=[peer],status='connected')
-    cable.full_clean();cable.save()
-    reconcile.remember(cable,key)
-    log.info('Created physical cable %s: %s -> %s',cable.pk,local,peer)
-    return 1
-
-
-def import_lldp(device, snapshot, reconcile, log):
-    created=0
+def lldp_pairs(device, snapshot, log):
     for row in snapshot.get('rows',[]):
         local=find_port(device,[row.get('local_interface'),row.get('local_port_id'),row.get('local_port_description')],row.get('local_port_mac'))
         remote_name=str(row.get('remote_system_name') or '').strip()
@@ -123,5 +103,8 @@ def import_lldp(device, snapshot, reconcile, log):
         if not peer:
             log.warning('LLDP unresolved: remote port %s on %s is missing or ambiguous.',str([row.get('remote_port_id'),row.get('remote_port_description')]),remote)
             continue
-        created+=ensure_cable(local,peer,reconcile,log)
-    return created
+        if (local.lag_id or peer.lag_id) and not (
+                (row.get('local_interface') or row.get('local_port_id') or row.get('local_port_description'))
+                and (row.get('remote_port_id') or row.get('remote_port_description'))):
+            local, peer = local.lag or local, peer.lag or peer
+        yield local, peer
