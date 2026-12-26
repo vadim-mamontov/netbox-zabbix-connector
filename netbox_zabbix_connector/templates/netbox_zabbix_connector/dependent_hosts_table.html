@@ -1,0 +1,38 @@
+{% load i18n %}
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th scope="col">{% translate "Host name" %}</th>
+        <th scope="col">{% translate "IP address" %}</th>
+        <th scope="col">{% translate "Status" %}</th>
+        <th scope="col">{% translate "Last ICMP check" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for child in children %}
+        <tr>
+          <th scope="row" class="text-break">{% include "netbox_zabbix_connector/host_name.html" with item=child only %}</th>
+          <td>
+            {% for endpoint in child.remote_interfaces %}
+              <div class="text-nowrap">{{ endpoint.ip|default:"—" }}</div>
+              {% if endpoint.dns %}<small class="text-muted">{{ endpoint.dns }}</small>{% endif %}
+            {% empty %}—{% endfor %}
+          </td>
+          <td>
+            {{ child.remote_status }}
+            {% for endpoint in child.remote_interfaces %}
+              <small class="d-block text-muted">{{ endpoint.method }} · {{ endpoint.availability }}</small>
+            {% endfor %}
+          </td>
+          <td>
+            {% if child.remote_ping %}
+              {% if child.remote_ping.up %}<span class="text-success">{% translate "Reachable" %}</span>{% else %}<span class="text-danger">{% translate "Unreachable" %}</span>{% endif %}
+              <small class="d-block text-nowrap text-muted">{{ child.remote_ping.when|date:"Y-m-d H:i:s T" }}</small>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

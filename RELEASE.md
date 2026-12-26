@@ -1,3 +1,7 @@
+## 0.1.52
+
+The device tab and Edit Link show dependent ICMP hosts in a four-column table. Main and dependent host names open Zabbix Latest data filtered by host ID in a new tab. No migration or collector update from 0.1.51.
+
 ## 0.1.51
 
 Configure dependent host groups and templates for manual creation without enabling automatic synchronization. Only interface types and updating existing dependent hosts require the automatic option.

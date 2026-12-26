@@ -15,9 +15,9 @@ root = Path(__file__).resolve().parents[1]/'netbox_zabbix_connector'
 api = Mock()
 sys.modules['netbox_zabbix_connector.utils'] = Obj(ZabbixConnection=lambda server: nullcontext(api))
 check = runpy.run_path(str(root/'utils/device_link_status.py'))['check_link_hosts']
-child = Obj(hostid='2')
-missing = Obj(hostid='3')
-main = Obj(hostid='1', zabbixserver=1, dependent_hosts=Obj(all=lambda:[child,missing]))
+child = Obj(hostid='2',name='Branch & office',host='branch')
+missing = Obj(hostid='3',name='',host='backup')
+main = Obj(hostid='1', zabbixserver=Obj(url='https://monitor:8080/zabbix/api_jsonrpc.php?ignored=1'), dependent_hosts=Obj(all=lambda:[child,missing]))
 api.host.get.return_value = [
     dict(hostid='1', status='0', interfaces=[dict(ip='192.0.2.1',type='2',available='1',useip='1')]),
     dict(hostid='2', status='1', interfaces=[dict(ip='2001:db8::1',type='1',available='0',useip='0',dns='example.test')])]
@@ -33,6 +33,12 @@ assert all(x in render(main) for x in ('192.0.2.1','Monitored','Reachable','SNMP
 assert all(x in render(child) for x in ('2001:db8::1','example.test','Disabled','Unreachable','Unknown'))
 assert 'Missing' in render(missing)
 assert api.host.get.call_count==api.item.get.call_count==1
+table = template.engine.get_template('netbox_zabbix_connector/dependent_hosts_table.html')
+html = table.render(Context({'children':[child, missing]}))
+assert html.count('scope="col"') == 4 and html.count('scope="row"') == 2
+assert 'https://monitor:8080/zabbix/zabbix.php?action=latest.view&amp;filter_set=1&amp;hostids%5B%5D=2' in html
+assert 'Branch &amp; office' in html and 'backup' in html and '2001:db8::1' in html
+assert 'Unreachable' in html and 'Missing' in html and 'ignored' not in html
 import logging
 logging.disable(logging.CRITICAL)
 api.item.get.side_effect=PermissionError()

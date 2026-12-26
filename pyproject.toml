@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-zabbix-connector"
-version = "0.1.51"
+version = "0.1.52"
 authors = [
   { name="Opensource ICT Solutions", email="info@oicts.com" },
 ]

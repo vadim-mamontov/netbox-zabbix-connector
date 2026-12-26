@@ -2,7 +2,7 @@
 
 [Русский](ru/installation.md) · [Українська](uk/installation.md)
 
-This guide covers NetBox Zabbix Connector 0.1.51. Install the supplied wheel or source archive; it is not published to PyPI. Supported NetBox range is 4.7.x. The sample deployment uses NetBox 4.7.6 and Zabbix 7.0.32. Use NetBox's supported Python version. PostgreSQL, Redis and a running NetBox worker are required.
+This guide covers NetBox Zabbix Connector 0.1.52. Install the supplied wheel or source archive; it is not published to PyPI. Supported NetBox range is 4.7.x. The sample deployment uses NetBox 4.7.6 and Zabbix 7.0.32. Use NetBox's supported Python version. PostgreSQL, Redis and a running NetBox worker are required.
 
 Back up the target database and configuration before installation. Preserve existing plugins and their configuration when adding the entries below.
 
@@ -40,8 +40,8 @@ Create `Dockerfile-Connector` (replace the base image tag with your current exac
 
 ```dockerfile
 FROM netboxcommunity/netbox:v4.7.6-5.1.2
-COPY plugins/netbox_zabbix_connector-0.1.51-py3-none-any.whl /tmp/
-RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.51-py3-none-any.whl
+COPY plugins/netbox_zabbix_connector-0.1.52-py3-none-any.whl /tmp/
+RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.52-py3-none-any.whl
 ```
 
 Merge into your Compose override; preserve existing settings, mounts, ports and other plugins:
@@ -49,12 +49,12 @@ Merge into your Compose override; preserve existing settings, mounts, ports and 
 ```yaml
 services:
   netbox:
-    image: netbox-with-zabbix-connector:0.1.51
+    image: netbox-with-zabbix-connector:0.1.52
     build:
       context: .
       dockerfile: Dockerfile-Connector
   netbox-worker:
-    image: netbox-with-zabbix-connector:0.1.51
+    image: netbox-with-zabbix-connector:0.1.52
     build:
       context: .
       dockerfile: Dockerfile-Connector
@@ -78,13 +78,13 @@ If a separate proxy serves static files, retain the shared static volume and ref
 Examples assume NetBox at `/opt/netbox`, venv at `/opt/netbox/venv`, and systemd services `netbox` and `netbox-rq`. Adjust paths and names to the existing installation. Copy the wheel to `/opt/netbox/plugins/` and make it readable by the NetBox service user.
 
 ```bash
-sudo /opt/netbox/venv/bin/python -m pip install /opt/netbox/plugins/netbox_zabbix_connector-0.1.51-py3-none-any.whl
+sudo /opt/netbox/venv/bin/python -m pip install /opt/netbox/plugins/netbox_zabbix_connector-0.1.52-py3-none-any.whl
 ```
 
 If the venv uses uv instead of pip, use:
 
 ```bash
-sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.51-py3-none-any.whl
+sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.52-py3-none-any.whl
 ```
 
 Add the shared configuration to `/opt/netbox/netbox/netbox/configuration.py`. Add the wheel's persistent absolute path to `/opt/netbox/local_requirements.txt` so NetBox upgrades reinstall the same plugin. Keep the wheel at that location.

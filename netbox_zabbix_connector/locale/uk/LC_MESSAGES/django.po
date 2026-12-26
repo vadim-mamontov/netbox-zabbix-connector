@@ -2623,3 +2623,9 @@ msgstr "Увімкнено"
 
 msgid "Other"
 msgstr "Інше"
+
+msgid "Host name"
+msgstr "Ім’я вузла"
+
+msgid "IP address"
+msgstr "IP-адреса"

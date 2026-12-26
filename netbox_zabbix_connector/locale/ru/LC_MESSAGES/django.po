@@ -2623,3 +2623,9 @@ msgstr "Включён"
 
 msgid "Other"
 msgstr "Другое"
+
+msgid "Host name"
+msgstr "Имя узла"
+
+msgid "IP address"
+msgstr "IP-адрес"

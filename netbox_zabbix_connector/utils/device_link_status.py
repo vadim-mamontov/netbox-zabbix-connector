@@ -1,6 +1,7 @@
 """Live status of the linked Zabbix hosts on the device and edit tabs."""
 from datetime import datetime, timezone
 import logging
+from urllib.parse import urlencode, urlsplit
 
 from django.utils.translation import gettext_lazy as _
 from netbox_zabbix_connector.utils import ZabbixConnection
@@ -31,12 +32,25 @@ def latest_pings(api, ids):
     return results
 
 
+def host_url(base, hostid):
+    try:
+        url = urlsplit(base)
+        if url.scheme not in ('http', 'https') or not url.hostname or url.username or url.password:
+            return ''
+        path = url.path.rstrip('/').removesuffix('/api_jsonrpc.php').removesuffix('/zabbix.php')
+        query = urlencode({'action': 'latest.view', 'filter_set': 1, 'hostids[]': hostid})
+        return url._replace(path=path + '/zabbix.php', query=query, fragment='').geturl()
+    except ValueError:
+        return ''
+
+
 def check_link_hosts(link):
     if not link:
         return []
     children = list(link.dependent_hosts.all())
     links = [link, *children]
     for item in links:
+        item.remote_url = host_url(link.zabbixserver.url, item.hostid)
         item.remote_interfaces = []
         item.remote_ping = None
         item.remote_status = _('Unable to verify')
