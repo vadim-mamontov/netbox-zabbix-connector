@@ -2602,3 +2602,24 @@ msgstr "Виберіть групи й шаблони залежних вузл�
 
 msgid "New dependent hosts use the groups and templates saved for this server in Inventory Sync Settings."
 msgstr "Нові залежні вузли використовують групи й шаблони, збережені для цього сервера в налаштуваннях синхронізації інвентаризації."
+
+msgid "Groups and templates also apply to manually created dependent hosts."
+msgstr "Групи й шаблони також застосовуються під час ручного створення залежних вузлів."
+
+msgid "Monitoring status"
+msgstr "Стан моніторингу"
+
+msgid "Polling DNS"
+msgstr "DNS для опитування"
+
+msgid "Last ICMP check"
+msgstr "Остання перевірка ICMP"
+
+msgid "Reachable"
+msgstr "Доступний"
+
+msgid "Monitored"
+msgstr "Увімкнено"
+
+msgid "Other"
+msgstr "Інше"

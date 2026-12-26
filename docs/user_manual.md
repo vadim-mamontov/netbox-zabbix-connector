@@ -359,4 +359,4 @@ Choose Russian or Ukrainian in your personal NetBox interface preferences and sa
 
 ## Dependent ICMP hosts
 
-On Inventory Sync Settings, enable Sync dependent ICMP hosts and choose interface types plus groups and templates for each participating server. Use ICMP Ping or another suitable template. Editing this global policy requires change access to all Zabbix servers. The API token needs visibility of all candidate hosts and permission to create and update hosts.
+In Inventory Sync Settings, select groups and templates for each participating server. For manual creation leave both checkboxes off. To create hosts automatically, enable Sync dependent ICMP hosts and select interface types. Use ICMP Ping or another suitable template. Editing this global policy requires change access to all Zabbix servers. The API token needs visibility of all candidate hosts and permission to create and update hosts.

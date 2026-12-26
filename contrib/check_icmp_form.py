@@ -59,7 +59,15 @@ f=make(base | options)
 assert f.is_valid(), f.errors
 obj=f.save(commit=False)
 assert obj.sync_existing_icmp and obj.icmp_types == options['icmp_types']
-f=make(base,obj)
+manual = dict(icmp_groups=['1:1'], icmp_templates=['1:2'])
+assert not make(base | dict(icmp_groups=['1:1'])).is_valid()
+f=make(base | manual)
+assert f.is_valid(), f.errors
+saved = f.save(commit=False)
+assert saved.icmp_groups == ['1:1'] and saved.icmp_templates == ['1:2'] and not saved.sync_dependent_icmp
+f=make(base,saved)
+assert f.is_valid() and not saved.icmp_groups and not saved.icmp_templates
+f=make(base | manual,obj)
 assert f.is_valid(), f.errors
 assert not obj.sync_existing_icmp and not obj.sync_dependent_icmp and obj.icmp_groups==['1:1']
 user.has_perm.return_value=False

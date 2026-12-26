@@ -1,0 +1,18 @@
+{% load i18n %}
+<div class="mb-2">
+  <strong>{% translate "Monitoring status" %}</strong> {{ item.remote_status }}
+  {% for endpoint in item.remote_interfaces %}
+    <div>
+      <strong>IP</strong> {{ endpoint.ip|default:"—" }}
+      {% if endpoint.dns %} · {% translate "Polling DNS" %} {{ endpoint.dns }}{% endif %}
+      <span class="text-muted"> · {{ endpoint.method }} · {{ endpoint.availability }}</span>
+    </div>
+  {% endfor %}
+  {% if item.remote_ping %}
+    <div>
+      <strong>{% translate "Last ICMP check" %}</strong>
+      {% if item.remote_ping.up %}<span class="text-success">{% translate "Reachable" %}</span>{% else %}<span class="text-danger">{% translate "Unreachable" %}</span>{% endif %}
+      <span class="text-muted"> · {{ item.remote_ping.when|date:"Y-m-d H:i:s T" }}</span>
+    </div>
+  {% endif %}
+</div>

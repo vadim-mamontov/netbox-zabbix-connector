@@ -16,7 +16,7 @@
       (() => {
         const master = document.getElementById('id_sync_dependent_icmp');
         function toggle() {
-          for (const id of ['icmp_groups','icmp_templates','icmp_types','sync_existing_icmp']) {
+          for (const id of ['icmp_types','sync_existing_icmp']) {
             const field = document.getElementById('id_' + id);
             const locked = master.disabled || !master.checked;
             field.disabled = locked;

@@ -1,24 +1,69 @@
-from django.utils.translation import gettext_lazy as _
+"""Live status of the linked Zabbix hosts on the device and edit tabs."""
+from datetime import datetime, timezone
 import logging
+
+from django.utils.translation import gettext_lazy as _
 from netbox_zabbix_connector.utils import ZabbixConnection
 
 logger = logging.getLogger(__name__)
 
 
+def latest_pings(api, ids):
+    results = {}
+    try:
+        rows = api.item.get(hostids=ids, search={'key_': 'icmpping'}, startSearch=True,
+                            filter={'status': 0, 'state': 0},
+                            output=['hostid', 'key_', 'lastclock', 'lastvalue'])
+        for row in rows:
+            key = row['key_']
+            # Exclude loss, latency and checks with an explicit alternate target.
+            if key not in ('icmpping', 'icmpping[]') and not key.startswith('icmpping[,'):
+                continue
+            stamp = int(row.get('lastclock') or 0)
+            hostid = str(row['hostid'])
+            value = str(row.get('lastvalue'))
+            if stamp > 0 and value in ('0', '1'):
+                when = datetime.fromtimestamp(stamp, timezone.utc)
+                if hostid not in results or when > results[hostid]['when']:
+                    results[hostid] = {'when': when, 'up': value == '1'}
+    except Exception:
+        logger.warning('Unable to retrieve ICMP results for linked hosts', exc_info=True)
+    return results
+
+
 def check_link_hosts(link):
-    """Annotate links with current remote visibility, using one API request."""
     if not link:
         return []
     children = list(link.dependent_hosts.all())
     links = [link, *children]
+    for item in links:
+        item.remote_interfaces = []
+        item.remote_ping = None
+        item.remote_status = _('Unable to verify')
     try:
         with ZabbixConnection(link.zabbixserver) as api:
-            hosts = api.host.get(hostids=[item.hostid for item in links], output=['hostid'])
-        existing = {str(host['hostid']) for host in hosts}
-        for item in links:
-            item.remote_status = _('Exists') if item.hostid in existing else _('Missing (or not visible to API user)')
+            rows = api.host.get(hostids=[item.hostid for item in links], output=['hostid', 'status'],
+                                selectInterfaces=['type', 'ip', 'dns', 'useip', 'available'])
+            hosts = {str(row['hostid']): row for row in rows}
+            pings = latest_pings(api, list(hosts)) if hosts else {}
     except Exception:
         logger.exception('Unable to verify linked Zabbix hosts')
-        for item in links:
-            item.remote_status = _('Unable to verify')
+        return children
+
+    methods = {'1': _('Agent'), '2': 'SNMP', '3': 'IPMI', '4': 'JMX'}
+    states = {'1': _('Available'), '2': _('Unavailable')}
+    for item in links:
+        host = hosts.get(str(item.hostid))
+        if not host:
+            item.remote_status = _('Missing (or not visible to API user)')
+            continue
+        item.remote_status = {'0': _('Monitored'), '1': _('Disabled')}.get(str(host.get('status')), _('Exists'))
+        item.remote_ping = pings.get(str(item.hostid))
+        for interface in host.get('interfaces', []):
+            item.remote_interfaces.append({
+                'method': methods.get(str(interface.get('type')), _('Other')),
+                'ip': interface.get('ip'),
+                'dns': interface.get('dns') if str(interface.get('useip')) == '0' else '',
+                'availability': states.get(str(interface.get('available')), _('Unknown')),
+            })
     return children

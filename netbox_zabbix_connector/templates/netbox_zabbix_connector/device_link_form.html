@@ -8,11 +8,11 @@
                 <div class="card-body">
                     <p><strong>{% translate "Server:" %}</strong> {{ link.zabbixserver.name }}</p>
                     <p><strong>{% translate "Host:" %}</strong> {{ link.name|default:link.host }} <span class="text-muted">({{ link.hostid }})</span></p>
-                    <p><strong>{% translate "Zabbix host check:" %}</strong> {{ link.remote_status }}</p>
+                    {% include "netbox_zabbix_connector/linked_host_status.html" with item=link only %}
                     {% with children=dependent_host_links %}
                         {% if children %}
                             <h3>{% translate "Dependent ICMP hosts" %}</h3>
-                            <ul>{% for child in children %}<li>{{ child.name|default:child.host }} ({{ child.hostid }}) — {{ child.remote_status }}</li>{% endfor %}</ul>
+                            <ul>{% for child in children %}<li>{{ child.name|default:child.host }} ({{ child.hostid }}){% include "netbox_zabbix_connector/linked_host_status.html" with item=child only %}</li>{% endfor %}</ul>
                         {% endif %}
                     {% endwith %}
                 </div>

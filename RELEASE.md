@@ -1,3 +1,11 @@
+## 0.1.51
+
+Configure dependent host groups and templates for manual creation without enabling automatic synchronization. Only interface types and updating existing dependent hosts require the automatic option.
+
+The Zabbix Connector tab and Edit Link show monitoring state and interface IPs, polling DNS when applicable, and Zabbix interface availability. The most recent standard host ICMP check includes its timestamp when available. Unknown interface availability does not indicate a failed ping.
+
+Restart web and worker services after installation. No migration or collector update from 0.1.50.
+
 ## 0.1.50
 
 Manual creation of dependent ICMP hosts on Edit link, new host and bulk forms uses the saved host groups and templates for the selected server. No particular template name is required. Saved choices apply even when automatic synchronization is disabled. Missing selections produce a configuration message. Linking existing hosts does not require new assignments.

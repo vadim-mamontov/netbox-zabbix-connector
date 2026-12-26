@@ -2602,3 +2602,24 @@ msgstr "Выберите группы и шаблоны зависимых уз�
 
 msgid "New dependent hosts use the groups and templates saved for this server in Inventory Sync Settings."
 msgstr "Новые зависимые узлы используют группы и шаблоны, сохранённые для этого сервера в настройках синхронизации инвентаризации."
+
+msgid "Groups and templates also apply to manually created dependent hosts."
+msgstr "Группы и шаблоны также применяются при ручном создании зависимых узлов."
+
+msgid "Monitoring status"
+msgstr "Состояние мониторинга"
+
+msgid "Polling DNS"
+msgstr "DNS для опроса"
+
+msgid "Last ICMP check"
+msgstr "Последняя проверка ICMP"
+
+msgid "Reachable"
+msgstr "Доступен"
+
+msgid "Monitored"
+msgstr "Включён"
+
+msgid "Other"
+msgstr "Другое"

@@ -18,7 +18,8 @@ class InventorySyncSettingsForm(forms.ModelForm):
     sync_dependent_icmp = forms.BooleanField(required=False, label=_('Sync dependent ICMP hosts'))
     sync_existing_icmp = forms.BooleanField(required=False, label=_('Sync existing dependent ICMP hosts'),
         help_text=_('Replace direct host groups and templates on all linked ICMP hosts, including newly matched hosts.'))
-    icmp_groups = forms.MultipleChoiceField(required=False, label=_('Dependent ICMP host groups'))
+    icmp_groups = forms.MultipleChoiceField(required=False, label=_('Dependent ICMP host groups'),
+        help_text=_('Groups and templates also apply to manually created dependent hosts.'))
     icmp_templates = forms.MultipleChoiceField(required=False, label=_('Dependent ICMP templates'))
     icmp_types = forms.MultipleChoiceField(required=False, label=_('Interface types for dependent ICMP hosts'),
         help_text=_('Tunnel protocols use RouterOS types, NetBox tunnels or interface name prefixes. Other choices match NetBox interface types.'))
@@ -75,18 +76,26 @@ class InventorySyncSettingsForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
-        if not self.can_manage or not data.get('sync_dependent_icmp'):
+        if not self.can_manage:
             for name in self.Meta.fields:
                 if 'icmp' in name:
                     data[name] = getattr(self.instance, name)
-            if self.can_manage:
-                data['sync_dependent_icmp'] = data['sync_existing_icmp'] = False
             return data
-        for name in ('icmp_groups','icmp_templates','icmp_types'):
-            if not data.get(name):
-                self.add_error(name, _('Select at least one item.'))
+        if data.get('sync_dependent_icmp'):
+            for name in ('icmp_groups', 'icmp_templates', 'icmp_types'):
+                if not data.get(name):
+                    self.add_error(name, _('Select at least one item.'))
+        else:
+            data['icmp_types'] = self.instance.icmp_types
+            data['sync_existing_icmp'] = False
         if self.icmp_errors:
-            raise forms.ValidationError(_('Could not load Zabbix choices. Check the server connection before saving.'))
+            # An unreachable server must not lose its saved assignments.
+            if data.get('sync_dependent_icmp'):
+                raise forms.ValidationError(_('Could not load Zabbix choices. Check the server connection before saving.'))
+            for name in ('icmp_groups', 'icmp_templates'):
+                available = {value for value, label in self.fields[name].choices}
+                if name in data:
+                    data[name].extend(v for v in getattr(self.instance, name) if v not in available)
         if {x.split(':')[0] for x in data.get('icmp_groups', [])} != {x.split(':')[0] for x in data.get('icmp_templates', [])}:
             raise forms.ValidationError(_('Select both groups and templates for each selected server.'))
         return data
