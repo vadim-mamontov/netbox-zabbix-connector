@@ -4,9 +4,13 @@ import hashlib
 from django.db import connection
 
 
-@contextmanager
 def device_inventory_lock(device_id):
-    key=int.from_bytes(hashlib.sha256(f'netbox-zabbix-device:{device_id}'.encode()).digest()[:8], 'big', signed=True)
+    return advisory_lock(f'netbox-zabbix-device:{device_id}')
+
+
+@contextmanager
+def advisory_lock(resource):
+    key=int.from_bytes(hashlib.sha256(resource.encode()).digest()[:8], 'big', signed=True)
     with connection.cursor() as cursor:
         cursor.execute('SELECT pg_try_advisory_lock(%s)', [key])
         acquired=cursor.fetchone()[0]

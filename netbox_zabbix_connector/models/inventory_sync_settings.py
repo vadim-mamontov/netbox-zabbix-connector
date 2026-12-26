@@ -16,6 +16,11 @@ class ZabbixInventorySyncSettings(models.Model):
     default_site = models.ForeignKey('dcim.Site', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     default_device_type = models.ForeignKey('dcim.DeviceType', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     default_role = models.ForeignKey('dcim.DeviceRole', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    sync_dependent_icmp = models.BooleanField(default=False)
+    sync_existing_icmp = models.BooleanField(default=False)
+    icmp_groups = models.JSONField(default=list, blank=True)
+    icmp_templates = models.JSONField(default=list, blank=True)
+    icmp_types = models.JSONField(default=list, blank=True)
     last_run = models.DateTimeField(null=True, blank=True)
 
     class Meta:

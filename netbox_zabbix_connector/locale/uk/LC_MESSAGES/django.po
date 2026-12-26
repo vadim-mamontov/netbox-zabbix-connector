@@ -2566,3 +2566,33 @@ msgstr "Максимальна різниця часу збору MAC-адрес
 
 msgid "Largest time difference allowed between the two ports’ MAC samples. Zero requires identical timestamps."
 msgstr "Допустима різниця часу збору MAC-адрес на двох портах. Якщо вказано нуль, позначки часу мають збігатися."
+
+msgid "Sync dependent ICMP hosts"
+msgstr "Синхронізувати залежні вузли ICMP"
+
+msgid "Sync existing dependent ICMP hosts"
+msgstr "Синхронізувати наявні залежні вузли ICMP"
+
+msgid "Replace direct host groups and templates on all linked ICMP hosts, including newly matched hosts."
+msgstr "Замінити групи та безпосередньо прив’язані шаблони всіх пов’язаних вузлів ICMP, зокрема знайдених під час синхронізації."
+
+msgid "Dependent ICMP host groups"
+msgstr "Групи залежних вузлів ICMP"
+
+msgid "Dependent ICMP templates"
+msgstr "Шаблони залежних вузлів ICMP"
+
+msgid "Interface types for dependent ICMP hosts"
+msgstr "Типи інтерфейсів для залежних вузлів ICMP"
+
+msgid "Tunnel protocols use RouterOS types, NetBox tunnels or interface name prefixes. Other choices match NetBox interface types."
+msgstr "Протокол визначається за типом RouterOS, тунелем NetBox або початком назви інтерфейсу. Інші варіанти відповідають типам інтерфейсів NetBox."
+
+msgid "Select at least one item."
+msgstr "Виберіть хоча б один елемент."
+
+msgid "Could not load Zabbix choices. Check the server connection before saving."
+msgstr "Не вдалося завантажити дані Zabbix. Перед збереженням перевірте з’єднання із сервером."
+
+msgid "Select both groups and templates for each selected server."
+msgstr "Для кожного вибраного сервера виберіть групи й шаблони."

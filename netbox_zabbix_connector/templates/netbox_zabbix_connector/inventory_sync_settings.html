@@ -10,7 +10,24 @@
     <div class="card-header"><strong>{% translate "Linked device inventory synchronization" %}</strong></div>
     <div class="card-body">
       <p>{% translate "Periodically read inventory from every main linked Zabbix host and update its NetBox device. NetBox device names are preserved." %}</p>
+      {% if form.icmp_errors %}<div class="alert alert-warning">{% translate "Could not load Zabbix choices. Check the server connection before saving." %} {{ form.icmp_errors|join:", " }}</div>{% endif %}
       {% render_form form %}
+      <script>
+      (() => {
+        const master = document.getElementById('id_sync_dependent_icmp');
+        function toggle() {
+          for (const id of ['icmp_groups','icmp_templates','icmp_types','sync_existing_icmp']) {
+            const field = document.getElementById('id_' + id);
+            const locked = master.disabled || !master.checked;
+            field.disabled = locked;
+            if (field.tomselect) locked ? field.tomselect.disable() : field.tomselect.enable();
+          }
+        }
+        master.addEventListener('change', toggle);
+        toggle();
+        window.addEventListener('load', toggle);
+      })();
+      </script>
       {% if settings.last_run %}<p class="text-muted">{% blocktranslate with value0=settings.last_run %}Last scheduled run: {{ value0 }}{% endblocktranslate %}</p>{% endif %}
       <hr>
       <h4>{% translate "Recommended Zabbix templates" %}</h4>

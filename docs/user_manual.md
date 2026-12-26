@@ -356,3 +356,7 @@ Treat console/power candidates as evidence requiring review. Validate routing-do
 ## 15. Interface language
 
 Choose Russian or Ukrainian in your personal NetBox interface preferences and save. Plugin pages follow NetBox’s active language on the next page load; there is no separate plugin language setting. English remains the source language. Device/host/template names, technical keys and external API responses are preserved. Detailed background diagnostic logs may remain English. Compiled translation catalogs ship in the wheel; installing gettext on the deployment server is unnecessary.
+
+## Dependent ICMP hosts
+
+On Inventory Sync Settings, enable Sync dependent ICMP hosts and choose interface types plus groups and templates for each participating server. Use ICMP Ping or another suitable template. Editing this global policy requires change access to all Zabbix servers. The API token needs visibility of all candidate hosts and permission to create and update hosts.

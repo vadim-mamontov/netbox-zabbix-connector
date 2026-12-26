@@ -1,3 +1,17 @@
+## 0.1.49
+
+Concurrent inventory workers now coordinate dependent ICMP host creation by server and IP. A worker checks Zabbix again under the lock and defers conflicting addresses until the next sync. A failed ownership tag update is retried when the IP matches again. Existing group and template assignments still require explicit opt-in.
+
+From 0.1.48 restart all services after installing the wheel. From 0.1.47 or earlier also apply migration 0025_dependent_icmp. See [upgrade instructions](docs/upgrade.md) for installations with extra workers.
+
+## 0.1.48
+
+Apply migration 0025_dependent_icmp and restart all web and worker processes. Both new options default to off. No collector or template upgrade is required.
+
+On Inventory Sync Settings, enable Sync dependent ICMP hosts and choose interface types plus groups and templates for each participating server. Use ICMP Ping or another suitable template. Editing this global policy requires change access to all Zabbix servers. The API token needs visibility of all candidate hosts and permission to create and update hosts.
+
+During inventory sync, each selected interface IP is matched on the main host's server. Unique matches are linked and tagged. New hosts use the device and interface names, with IP suffixes for multiple addresses. Main hosts, ambiguous matches and conflicting owners are skipped. No automatic deletion occurs. The optional second checkbox replaces direct groups and templates on all linked ICMP hosts, even outside the selected interface types. Leave it off to preserve existing assignments.
+
 ## 0.1.47
 
 This release packages the 0.1.46 discovery fixes with all three Zabbix templates, the Debian collector and updated installation guides. The wheel installs the collector and templates under share/netbox-zabbix-connector in the Python environment.

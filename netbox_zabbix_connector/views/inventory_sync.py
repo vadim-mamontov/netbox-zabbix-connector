@@ -20,7 +20,8 @@ class InventorySyncSettingsView(LoginRequiredMixin, PermissionRequiredMixin, Vie
         settings = ZabbixInventorySyncSettings.load()
         form = InventorySyncSettingsForm(request.POST, instance=settings, user=request.user)
         if form.is_valid():
-            form.save(commit=False).save(update_fields=list(form.fields))
+            fields = [name for name in form.fields if form.can_manage or 'icmp' not in name]
+            form.save(commit=False).save(update_fields=fields)
             messages.success(request, _('Zabbix inventory sync settings saved.'))
             return redirect('plugins:netbox_zabbix_connector:inventory_sync_settings')
         return render(request, self.template_name, {'form': form, 'settings': settings})

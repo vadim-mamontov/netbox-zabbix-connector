@@ -1,26 +1,26 @@
-# Оновлення до 0.1.47
+# Оновлення до 0.1.49
 
 [Посібник](user_manual.md) · [Встановлення](installation.md) · [English](../upgrade.md) · [Русский](../ru/upgrade.md)
 
-Збірка призначена для NetBox 4.7.x. Оновіть вебслужбу, всі обробники й планувальники разом. Використовуйте доданий wheel; пакет не опубліковано в PyPI. Версія 0.1.47 додає український і російський інтерфейс відповідно до персональної мови NetBox та документацію. Додаткових міграцій після 0024 не потрібно. Каталоги .mo вже включено, gettext на робочому сервері для встановлення не потрібен.
+Збірка призначена для NetBox 4.7.x. Оновіть вебслужбу, всі обробники й планувальники разом. Використовуйте доданий wheel; пакет не опубліковано в PyPI. Версія 0.1.49 додає український і російський інтерфейс відповідно до персональної мови NetBox та документацію. Додаткових міграцій після 0025 не потрібно. Каталоги .mo вже включено, gettext на робочому сервері для встановлення не потрібен.
 
 ## Перед оновленням
 
 1. Вимкніть інвентаризацію в налаштуваннях плагіна, дочекайтеся завершення активних завдань, потім зупиніть обробники перед міграціями.
 2. Збережіть PostgreSQL, конфігурацію, старий wheel/образ і номер версії. Для скасування міграцій та інвентарних змін потрібна резервна копія БД.
 3. Розпакуйте комплект і виконайте `sha256sum -c SHA256SUMS`. Для залежностей потрібен інтернет або підготовлений каталог wheel.
-4. Збережіть конфігурацію плагіна, токени й зв’язки. Не видаляйте таблиці плагіна. Відстеження об’єктів додано міграцією 0016, типові значення імпорту — 0024.
+4. Збережіть конфігурацію плагіна, токени й зв’язки. Не видаляйте таблиці плагіна. Відстеження об’єктів додано міграцією 0016, типові значення імпорту — 0025.
 
 ## Docker
 
 Працюйте в наявному каталозі Compose. Скопіюйте новий wheel до plugins/ та оновіть його ім’я в Dockerfile, зберігши базовий образ NetBox та інші плагіни:
 
 ```dockerfile
-COPY plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl /tmp/
-RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.47-py3-none-any.whl
+COPY plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl /tmp/
+RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.49-py3-none-any.whl
 ```
 
-Задайте один новий образ для web і worker, збережіть томи й оточення. Якщо використовуєте приклад образу, змініть тег на netbox-with-zabbix-connector:0.1.47. Потім:
+Задайте один новий образ для web і worker, збережіть томи й оточення. Якщо використовуєте приклад образу, змініть тег на netbox-with-zabbix-connector:0.1.49. Потім:
 
 ```bash
 docker compose build netbox netbox-worker
@@ -34,7 +34,7 @@ docker compose exec netbox-worker /opt/netbox/venv/bin/python -c "from importlib
 docker compose logs --tail=100 netbox netbox-worker
 ```
 
-Обидві перевірки версії мають вивести 0.1.47. Оновіть додаткові worker/scheduler. Збережіть наявний процес публікації статики. Якщо використовуєте кілька реплік, відновіть їх кількість командою масштабування нижче.
+Обидві перевірки версії мають вивести 0.1.49. Оновіть додаткові worker/scheduler. Збережіть наявний процес публікації статики. Якщо використовуєте кілька реплік, відновіть їх кількість командою масштабування нижче.
 
 ## Debian venv
 
@@ -42,7 +42,7 @@ docker compose logs --tail=100 netbox netbox-worker
 
 ```bash
 sudo systemctl stop netbox-rq netbox
-sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl
+sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py check
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py migrate
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py collectstatic --no-input
@@ -51,11 +51,11 @@ sudo systemctl start netbox netbox-rq
 sudo systemctl status netbox netbox-rq --no-pager
 ```
 
-Якщо pip відсутній, використовуйте `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl`. У local_requirements.txt замініть старий шлях новим; не залишайте обидві версії.
+Якщо pip відсутній, використовуйте `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl`. У local_requirements.txt замініть старий шлях новим; не залишайте обидві версії.
 
 ## Після оновлення
 
-Перевірте `manage.py showmigrations netbox_zabbix_connector` тим самим Python — міграції до 0024 включно. Якщо змінилися поля збирання, імпортуйте поточний YAML з оновленням елементів. Прикріплюйте відповідні шаблони, а не всі варіанти виробників. Дочекайтеся свіжих JSON. Увімкніть розклад і перевірте невелику групу двічі: повторний імпорт використовує наявні об’єкти, включно з підтримуваним перейменуванням за ifIndex.
+Перевірте `manage.py showmigrations netbox_zabbix_connector` тим самим Python — міграції до 0025 включно. Якщо змінилися поля збирання, імпортуйте поточний YAML з оновленням елементів. Прикріплюйте відповідні шаблони, а не всі варіанти виробників. Дочекайтеся свіжих JSON. Увімкніть розклад і перевірте невелику групу двічі: повторний імпорт використовує наявні об’єкти, включно з підтримуваним перейменуванням за ifIndex.
 
 Для перевірки перекладу змініть мову в персональних налаштуваннях NetBox, потім відкрийте меню, форму зв’язку, масові сторінки й налаштування інвентаризації. Назви шаблонів, пристроїв та технічні ідентифікатори залишаються початковими.
 

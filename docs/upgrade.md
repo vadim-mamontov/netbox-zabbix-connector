@@ -1,10 +1,10 @@
-# Upgrade to NetBox Zabbix Connector 0.1.47
+# Upgrade to NetBox Zabbix Connector 0.1.49
 
 [Русский](ru/upgrade.md) · [Українська](uk/upgrade.md)
 
 This release targets NetBox 4.7.x. It includes stable inventory identity tracking and guarded removal of stale synchronized components. Upgrade all web, worker and scheduler instances together. Use the supplied wheel; this build is not published to PyPI.
 
-See [release notes](../RELEASE.md) for the 0.1.46 upgrade path and LACP checks.
+See [release notes](../RELEASE.md) for ICMP setup and LACP checks. From 0.1.47, apply migration 0025_dependent_icmp and restart all workers. Both ICMP options start disabled.
 
 ## Before upgrading
 
@@ -15,16 +15,14 @@ See [release notes](../RELEASE.md) for the 0.1.46 upgrade path and LACP checks.
 
 ## Docker upgrade
 
-Run commands from the existing netbox-docker Compose directory. Copy 
-etbox_zabbix_connector-0.1.47-py3-none-any.whl` into `plugins/`. Update your existing plugin Dockerfile to install that wheel, preserving the current NetBox base image and all other plugins:
+Run commands from the existing netbox-docker Compose directory. Copy `netbox_zabbix_connector-0.1.49-py3-none-any.whl` into `plugins/`. Update your existing plugin Dockerfile to install that wheel, preserving the current NetBox base image and all other plugins:
 
 ```dockerfile
-COPY plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl /tmp/
-RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.47-py3-none-any.whl
+COPY plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl /tmp/
+RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.49-py3-none-any.whl
 ```
 
-Use the same new image for web and worker services; if you use the example image name from installation.md, change its tag to 
-etbox-with-zabbix-connector:0.1.47` in both services. Preserve your existing mounts and environment. Then:
+Use the same new image for web and worker services; if you use the example image name from installation.md, change its tag to `netbox-with-zabbix-connector:0.1.49` in both services. Preserve your existing mounts and environment. Then:
 
 ```bash
 docker compose build netbox netbox-worker
@@ -38,7 +36,7 @@ docker compose exec netbox-worker /opt/netbox/venv/bin/python -c "from importlib
 docker compose logs --tail=100 netbox netbox-worker
 ```
 
-Both version commands must print `0.1.47`. Update any additional worker/scheduler services too. If static files are served by a separate proxy or collected during the image build, follow the existing deployment's static-file workflow as described in installation.md.
+Both version commands must print `0.1.49`. Update any additional worker/scheduler services too. If static files are served by a separate proxy or collected during the image build, follow the existing deployment's static-file workflow as described in installation.md.
 
 ## Debian virtual environment upgrade
 
@@ -46,7 +44,7 @@ Adjust paths and service names if your installation differs. Copy the wheel to `
 
 ```bash
 sudo systemctl stop netbox-rq netbox
-sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl
+sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py check
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py migrate
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py collectstatic --no-input
@@ -55,11 +53,11 @@ sudo systemctl start netbox netbox-rq
 sudo systemctl status netbox netbox-rq --no-pager
 ```
 
-If pip is not installed in your venv, substitute `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.47-py3-none-any.whl` for the pip command. Replace the old wheel path in `/opt/netbox/local_requirements.txt` with the new path; do not leave both versions listed.
+If pip is not installed in your venv, substitute `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl` for the pip command. Replace the old wheel path in `/opt/netbox/local_requirements.txt` with the new path; do not leave both versions listed.
 
 ## After upgrading
 
-- Confirm migration `0024_inventory_freshness` is applied with `manage.py showmigrations netbox_zabbix_connector` using the same venv/container Python as above.
+- Confirm migration `0025_dependent_icmp` is applied with `manage.py showmigrations netbox_zabbix_connector` using the same venv/container Python as above.
 - Keep or import the supplied v2 Zabbix template and confirm linked hosts produce current JSON inventory. No template revision beyond v2 is required by this upgrade.
 - Re-enable inventory sync and test on a small set of linked devices. Inspect job/worker logs. Run twice: the second run should reuse records, including renamed interfaces identified by ifIndex.
 - Existing installations establish tracking as components are matched during successful imports. Only tracked synchronized objects are candidates for removal. Unrelated manual components and shared manufacturer/model definitions are retained.
@@ -74,9 +72,9 @@ Open NetBox Jobs (under System), select **Zabbix Sync Linked Device Inventory**,
 
 Since 0.1.19, each populated healthy JSON table updates/removes its own tracked inventory independently. No full vendor template set is required. Missing, stale, failed or empty collections preserve their own records; other healthy collections continue. IP conflicts never reassign addresses and do not block other table actions. Shared ownership prevents one table from deleting an object still supplied by another. Legacy tracking is adopted as records are matched.
 
-Interface details in 0.1.47: reimport the bundled combined SNMP template with updates to existing items enabled. It adds ifType, alias/description, MTU, speed and administrative state to the relevant IF-MIB snapshots. Existing monitored net.if.* items are also used. Reported speed is converted to NetBox kbps; admin status controls enabled, not operational link state. Unsupported or absent fields are preserved. Explicit VLAN assignments reuse unique existing VLANs rather than creating guessed VLANs.
+Interface details in 0.1.49: reimport the bundled combined SNMP template with updates to existing items enabled. It adds ifType, alias/description, MTU, speed and administrative state to the relevant IF-MIB snapshots. Existing monitored net.if.* items are also used. Reported speed is converted to NetBox kbps; admin status controls enabled, not operational link state. Unsupported or absent fields are preserved. Explicit VLAN assignments reuse unique existing VLANs rather than creating guessed VLANs.
 
-## LACP member cables and neighbor discovery (0.1.47)
+## LACP member cables and neighbor discovery (0.1.49)
 
 Reimport the bundled YAML and attach **Standard SNMP LLDP Neighbors** to the Cisco switch (and optionally the MikroTik routers). Ensure SNMP can read LLDP-MIB and LLDP is enabled on member ports. On RouterOS, inspect `/ip neighbor discovery-settings print` and `/ip neighbor print detail`; on Cisco, inspect `show lldp neighbors detail`. The JSON must report local and remote physical port identifiers and a remote system name matching a NetBox device or linked Zabbix host. Interfaces on both endpoints must be imported first; unresolved peers are retried on later inventory runs.
 
@@ -84,7 +82,7 @@ A bond/port-channel MAC in FDB does not prove which member goes to which physica
 
 MAC addresses now use NetBox 4.7 MACAddress records and primary-MAC relations. The next interface import repairs MACs previously assigned only to a temporary Python attribute.
 
-In 0.1.47, run migrations through 0024_inventory_freshness. Configure default import site, device type and role on Inventory Sync Settings. Unique permitted existing model/vendor and role matches override configured type/role defaults. Unresolved fields without configured defaults stay blank for review. Nothing is created in the database merely by generating suggestions. Existing linked/matched devices retain their own values. Polling type shows observed enabled-item methods, including mixed methods; configured interfaces are a fallback.
+In 0.1.49, run migrations through 0025_dependent_icmp. Configure default import site, device type and role on Inventory Sync Settings. Unique permitted existing model/vendor and role matches override configured type/role defaults. Unresolved fields without configured defaults stay blank for review. Nothing is created in the database merely by generating suggestions. Existing linked/matched devices retain their own values. Polling type shows observed enabled-item methods, including mixed methods; configured interfaces are a fallback.
 
 ## Parallel inventory workers
 
@@ -98,11 +96,11 @@ PostgreSQL session advisory locks prevent concurrent synchronization of the same
 'inventory_api_timeout_seconds': 30,
 ```
 
-The API timeout is applied by the shared Zabbix connection helper. Restart web and all workers after changing configuration. Progress is periodically saved to the native job log; individual table transactions can delay visibility until they commit. Job results include per-device counts and failures. No database migration is required beyond 0024.
+The API timeout is applied by the shared Zabbix connection helper. Restart web and all workers after changing configuration. Progress is periodically saved to the native job log; individual table transactions can delay visibility until they commit. Job results include per-device counts and failures. No database migration is required beyond 0025.
 
 ### Docker: two workers
 
-Use the same 0.1.47 custom image for all workers. From the Compose directory:
+Use the same 0.1.49 custom image for all workers. From the Compose directory:
 
 ```bash
 docker compose up -d --no-deps --scale netbox-worker=2 netbox-worker
@@ -112,10 +110,20 @@ docker compose logs --tail=100 netbox-worker
 
 The Compose worker service must not declare a fixed `container_name` or publish a conflicting host port. All replicas must share the same NetBox database, task Redis, configuration and installed plugin version. Keep workers listening on the normal high/default/low queues. Start with two workers and monitor Zabbix, PostgreSQL and memory before increasing to four. Preserve the desired worker count when redeploying.
 
+### Debian venv with four additional workers
+
+If the extra units already use the template netbox-rq@.service, include all instances when stopping and starting services in the upgrade steps above. After draining the queues, use these Bash commands at the corresponding steps.
+
+```bash
+sudo systemctl stop netbox-rq netbox-rq@{1..4} netbox
+# Install the wheel, migrate and collect static files before starting services.
+sudo systemctl start netbox netbox-rq netbox-rq@{1..4}
+systemctl list-units --type=service 'netbox-rq*'
+```
+
 ### Debian venv: second worker
 
-Keep the existing 
-etbox-rq` service and add a separate systemd service using the same service user/group, environment and working directory as the existing one. Copy its unit to `/etc/systemd/system/netbox-rq-2.service`, then change its description and verify that its `ExecStart` runs the same venv and `manage.py rqworker high default low`. Use a distinct worker name if the original command specifies `--name`; otherwise RQ generates unique names. Then:
+Keep the existing `netbox-rq` service and add a separate systemd service using the same service user/group, environment and working directory as the existing one. Copy its unit to `/etc/systemd/system/netbox-rq-2.service`, then change its description and verify that its `ExecStart` runs the same venv and `manage.py rqworker high default low`. Use a distinct worker name if the original command specifies `--name`; otherwise RQ generates unique names. Then:
 
 ```bash
 sudo systemctl daemon-reload
@@ -129,7 +137,7 @@ The inventory phase now sets primary IP from a literal main Zabbix polling endpo
 
 Per-device jobs appear in the global Jobs list with the device name in the title and IDs in job data. NetBox 4.7 does not allow native Job object assignment to Device; inventory changes still appear in the device Change Log.
 
-## RouterOS bridge VLAN filtering and LACP ports (0.1.47)
+## RouterOS bridge VLAN filtering and LACP ports (0.1.49)
 
 The existing SNMP interface/ARP/FDB templates do not collect RouterOS bridge VLAN filtering membership. This release adds **MikroTik Bridge VLAN Inventory by HTTP**, an optional Zabbix Script item that reads `/rest/interface/bridge`, `/rest/interface/bridge/port` and `/rest/interface/bridge/vlan` using GET only. It requires RouterOS REST access over HTTPS reachable from the Zabbix server/proxy and a dedicated read-only account with the necessary REST access. The plugin receives only the resulting JSON through Zabbix; it does not need router credentials.
 

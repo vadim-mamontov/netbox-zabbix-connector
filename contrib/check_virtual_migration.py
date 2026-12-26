@@ -53,6 +53,9 @@ if __name__ == '__main__':
     assert state.apps.get_model(app,'ZabbixInventorySyncSettings').objects.create().log_level == 'info'
     state = apply('0023_manual_lag',state)
     state = apply('0024_inventory_freshness',state)
+    state = apply('0025_dependent_icmp',state)
+    row = state.apps.get_model(app,'ZabbixInventorySyncSettings').objects.get()
+    assert not any((row.sync_dependent_icmp,row.sync_existing_icmp,row.icmp_groups,row.icmp_templates,row.icmp_types))
     settings_row = state.apps.get_model(app,'ZabbixInventorySyncSettings').objects.get()
     assert (settings_row.snapshot_max_age_minutes,settings_row.mac_max_skew_minutes)==(30,5)
     Model = state.apps.get_model(app,'LogicalConnection')

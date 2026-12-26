@@ -347,8 +347,9 @@ def sync_linked_device(link, log=logger, phase="all"):
             log.warning('Polling availability is unknown. Fresh snapshots can update inventory; deletion is disabled.')
         inventory = enrich_host_inventory(api, link.hostid, _host_inventory(api, link.hostid), log=log)
         log.info('Host inventory: %s nonempty fields; vendor/model present=%s/%s, serial present=%s', sum(bool(v) for v in inventory.values()), bool(inventory.get('vendor')), bool(inventory.get('model')), bool(inventory.get('serialno_a') or inventory.get('serialno_b')))
+        policy = ZabbixInventorySyncSettings.load()
         snapshots, issues = _api_snapshot(
-            api, link.hostid, log=log, max_age_minutes=ZabbixInventorySyncSettings.load().snapshot_max_age_minutes)
+            api, link.hostid, log=log, max_age_minutes=policy.snapshot_max_age_minutes)
         from .topology import router_protocol
         router_types = {str(r['name']):str(r['type']).lower() for r in
                         snapshots.get('mikrotik.ssh.interfaces.json',{}).get('rows',[])
@@ -438,6 +439,13 @@ def sync_linked_device(link, log=logger, phase="all"):
             log.error('Table %s failed (%s): %s. Its changes/removals were rolled back; other tables continue.', key, type(exc).__name__, exc)
     from netbox_zabbix_connector.utils.primary_ip import polling_primary
     totals['primary_ip_updated'] = polling_primary(link, hosts[0].get('interfaces', []), log)
+    if policy.sync_dependent_icmp:
+        from .dependent_icmp import sync_icmp
+        try:
+            totals.update(sync_icmp(link, policy, router_types, log))
+        except Exception as exc:
+            totals['icmp_errors'] = 1
+            log.error('ICMP synchronization failed for device %s: %s', link.device_id, exc)
     if phase == 'inventory':
         totals['topology_snapshots'] = topology
     elif not totals['failed_tables']:
