@@ -1,3 +1,9 @@
+## 0.1.50
+
+Manual creation of dependent ICMP hosts on Edit link, new host and bulk forms uses the saved host groups and templates for the selected server. No particular template name is required. Saved choices apply even when automatic synchronization is disabled. Missing selections produce a configuration message. Linking existing hosts does not require new assignments.
+
+Restart web and all worker services. No new migration from 0.1.48 or 0.1.49.
+
 ## 0.1.49
 
 Concurrent inventory workers now coordinate dependent ICMP host creation by server and IP. A worker checks Zabbix again under the lock and defers conflicting addresses until the next sync. A failed ownership tag update is retried when the IP matches again. Existing group and template assignments still require explicit opt-in.

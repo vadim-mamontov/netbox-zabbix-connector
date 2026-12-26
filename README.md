@@ -1,6 +1,6 @@
 # NetBox Zabbix Connector
 
-Release **0.1.49**, forked from [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync). Targets NetBox **4.7.x**. Use the bundled wheel or source archive.
+Release **0.1.50**, forked from [nbxSync](https://github.com/OpensourceICTSolutions/nbxsync). Targets NetBox **4.7.x**. Use the bundled wheel or source archive.
 
 [Debian MikroTik SSH collector and Zabbix trapper setup](collector/README.md)
 

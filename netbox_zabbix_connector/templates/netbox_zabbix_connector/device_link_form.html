@@ -83,7 +83,7 @@
                                     <label class="form-check"><input class="form-check-input" type="checkbox" name="create_link_icmp" id="create-link-icmp" value="1"> {% translate "Create new dependent ICMP hosts for selected interfaces" %}</label>
                                     <label class="form-label mt-2" for="link-icmp-interfaces">{% translate "Device interfaces and IP addresses" %}</label>
                                     <select class="form-select" id="link-icmp-interfaces" name="link_icmp_interfaces" multiple>{% for item in interfaces %}<option value="{{ item.key }}">{{ item.interface.name }} — {{ item.address }}</option>{% endfor %}</select>
-                                    <small class="text-muted">{% translate "New hosts use the ICMP Ping template and inherit the main host's groups." %}</small>
+                                    <small class="text-muted">{% translate "New dependent hosts use the groups and templates saved for this server in Inventory Sync Settings." %}</small>
                                 </div>{% endif %}
                             </div>
                             {% if can_edit_assignments %}

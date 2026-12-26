@@ -123,7 +123,7 @@ Click **Modify**. Existing link information stays visible above the form. The ex
 - If changing the main host, save that new link first, then reopen Modify to edit its assignments.
 - Use **Save Link** or **Cancel** at the bottom.
 
-The group/template editor changes the current main host. Existing dependent hosts keep their own assignments. Newly created ICMP dependents inherit main-host groups and use the ICMP Ping template.
+The group/template editor changes the current main host. Existing dependent hosts keep their own assignments. Newly created ICMP dependents use the dependent groups and templates saved for this server in Inventory Sync Settings, even when automatic sync is off.
 
 ### Unlink versus remove
 

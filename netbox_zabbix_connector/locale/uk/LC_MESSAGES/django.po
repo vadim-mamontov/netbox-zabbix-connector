@@ -2596,3 +2596,9 @@ msgstr "Не вдалося завантажити дані Zabbix. Перед �
 
 msgid "Select both groups and templates for each selected server."
 msgstr "Для кожного вибраного сервера виберіть групи й шаблони."
+
+msgid "Select dependent ICMP host groups and templates for %(server)s in Inventory Sync Settings."
+msgstr "Виберіть групи й шаблони залежних вузлів ICMP для сервера %(server)s у налаштуваннях синхронізації інвентаризації."
+
+msgid "New dependent hosts use the groups and templates saved for this server in Inventory Sync Settings."
+msgstr "Нові залежні вузли використовують групи й шаблони, збережені для цього сервера в налаштуваннях синхронізації інвентаризації."

@@ -13,6 +13,19 @@ def assignments(settings, server_id):
                                        ('templates', 'templateid', settings.icmp_templates)]}
 
 
+def manual_assignments(server):
+    """Manual creation uses saved selections independently of the scheduler."""
+    from django.utils.translation import gettext
+    from netbox_zabbix_connector.models import ZabbixInventorySyncSettings
+
+    config = assignments(ZabbixInventorySyncSettings.load(), server.pk)
+    if not all(config.values()):
+        raise ValueError(gettext(
+            'Select dependent ICMP host groups and templates for %(server)s in Inventory Sync Settings.'
+        ) % {'server': server.name})
+    return config
+
+
 def targets(main, selected, router_types, native, log):
     result = {}
     for port in main.device.interfaces.prefetch_related('ip_addresses'):

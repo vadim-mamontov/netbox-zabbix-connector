@@ -9,6 +9,7 @@ from ipam.models import IPAddress
 from netbox_zabbix_connector.models import ZabbixDeviceLink
 from netbox_zabbix_connector.utils import ZabbixConnection
 from netbox_zabbix_connector.utils.host_creation import agent_settings
+from netbox_zabbix_connector.utils.dependent_icmp import manual_assignments
 
 
 def require(user, permission):
@@ -69,25 +70,20 @@ def create_dependent_icmp(user, main, selected, created, allowed_existing=()):
     if len({item[0] for item in plans}) != len(plans):
         raise ValueError(_('Selected interface names generate duplicate ICMP hostnames.'))
     with ZabbixConnection(main.zabbixserver) as api:
-        parent = api.host.get(hostids=[main.hostid], output=['hostid'], selectHostGroups=['groupid'])
-        if not parent or not parent[0].get('hostgroups'):
-            raise ValueError(_('The main Zabbix host must exist and belong to a host group.'))
-        template = next((item for item in api.template.get(output=['templateid', 'host', 'name']) if item.get('host') == 'ICMP Ping' or item.get('name') == 'ICMP Ping'), None)
-        if not template:
-            raise ValueError(_('The Zabbix server has no ICMP Ping template.'))
         remote = {item['host']: item for item in api.host.get(filter={'host': [item[0] for item in plans]}, output=['hostid', 'host', 'name'])}
         for hostname, unused_interface, unused_ip in plans:
             if hostname in remote and remote[hostname]['hostid'] == main.hostid:
                 raise ValueError(_('The main host cannot also be a dependent ICMP host.'))
             if hostname in remote and remote[hostname]['hostid'] not in allowed_existing:
                 raise ValueError('Zabbix host ' + hostname + ' already exists. Select it in the existing dependent hosts list.')
+        config = manual_assignments(main.zabbixserver) if any(name not in remote for name, _, _ in plans) else {}
         for hostname, interface, ip in plans:
             if hostname in remote:
                 hostid = remote[hostname]['hostid']
                 display = remote[hostname].get('name') or hostname
             else:
                 display = hostname
-                result = api.host.create(host=hostname, name=display, groups=[{'groupid': group['groupid']} for group in parent[0]['hostgroups']], templates=[{'templateid': template['templateid']}], interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': str(ip.address.ip), 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_device_id', 'value': str(main.device_id)}, {'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': main.hostid}])
+                result = api.host.create(host=hostname, name=display, **config, interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': str(ip.address.ip), 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_device_id', 'value': str(main.device_id)}, {'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': main.hostid}])
                 hostid = result['hostids'][0]
                 created.append(hostid)
             managed.add(hostid)
@@ -207,11 +203,7 @@ def create_host(user, device, server, data):
     tag_changes = []
     try:
         with ZabbixConnection(server) as api:
-            ping_template = None
-            if data.get('icmp_interfaces'):
-                ping_template = next((item for item in api.template.get(output=['templateid', 'host', 'name']) if item.get('host') == 'ICMP Ping' or item.get('name') == 'ICMP Ping'), None)
-                if not ping_template:
-                    raise ValueError(_('The server has no ICMP Ping template.'))
+            icmp_config = manual_assignments(server) if data.get('icmp_interfaces') else {}
             template_ids = list(dict.fromkeys(data.get('templates', [])))
             result = api.host.create(host=data['host'], name=data.get('name') or device.name, groups=[{'groupid': value} for value in data['hostgroups']], templates=[{'templateid': value} for value in template_ids], interfaces=interfaces, inventory_mode=0, inventory={'serialno_a': device.serial or ''}, tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}], **options)
             created.extend(result['hostids'])
@@ -232,7 +224,7 @@ def create_host(user, device, server, data):
                     interface = device.interfaces.get(pk=interface_id)
                     ip = interface.ip_addresses.get(pk=ip_id)
                     hostname = re.sub(r'[^A-Za-z0-9_.-]+', '-', data['host'] + '-' + interface.name)
-                    result = api.host.create(host=hostname, groups=[{'groupid': value} for value in data['hostgroups']], templates=[{'templateid': ping_template['templateid']}], interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': str(ip.address.ip), 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': created[0]}, {'tag': 'netbox_device_id', 'value': str(device.pk)}])
+                    result = api.host.create(host=hostname, **icmp_config, interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': str(ip.address.ip), 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': created[0]}, {'tag': 'netbox_device_id', 'value': str(device.pk)}])
                     created.extend(result['hostids'])
                     child = ZabbixDeviceLink(device=device, zabbixserver=server, hostid=result['hostids'][0], host=hostname, parent=main, is_icmp=True)
                     child.full_clean()

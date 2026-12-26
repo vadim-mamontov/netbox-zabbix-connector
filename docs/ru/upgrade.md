@@ -1,8 +1,8 @@
-# Обновление до 0.1.49
+# Обновление до 0.1.50
 
 [Руководство](user_manual.md) · [Установка](installation.md) · [English](../upgrade.md) · [Українська](../uk/upgrade.md)
 
-Сборка предназначена для NetBox 4.7.x. Обновите веб-службу, все обработчики и планировщики вместе. Используйте прилагаемый wheel; пакет не опубликован в PyPI. Версия 0.1.49 добавляет русский и украинский интерфейс, следующий персональному языку NetBox, и документацию. Дополнительных миграций после 0025 не требуется. Каталоги .mo уже включены, gettext на рабочем сервере для установки не нужен.
+Сборка предназначена для NetBox 4.7.x. Обновите веб-службу, все обработчики и планировщики вместе. Используйте прилагаемый wheel; пакет не опубликован в PyPI. Версия 0.1.50 добавляет русский и украинский интерфейс, следующий персональному языку NetBox, и документацию. Дополнительных миграций после 0025 не требуется. Каталоги .mo уже включены, gettext на рабочем сервере для установки не нужен.
 
 ## Перед обновлением
 
@@ -16,11 +16,11 @@
 Работайте в существующем каталоге Compose. Скопируйте новый wheel в plugins/ и обновите его имя в Dockerfile, сохранив базовый образ NetBox и остальные плагины:
 
 ```dockerfile
-COPY plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl /tmp/
-RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.49-py3-none-any.whl
+COPY plugins/netbox_zabbix_connector-0.1.50-py3-none-any.whl /tmp/
+RUN /usr/local/bin/uv pip install --python /opt/netbox/venv/bin/python /tmp/netbox_zabbix_connector-0.1.50-py3-none-any.whl
 ```
 
-Укажите один новый образ для web и worker, сохраните тома и окружение. При использовании примера образа измените тег на netbox-with-zabbix-connector:0.1.49. Затем:
+Укажите один новый образ для web и worker, сохраните тома и окружение. При использовании примера образа измените тег на netbox-with-zabbix-connector:0.1.50. Затем:
 
 ```bash
 docker compose build netbox netbox-worker
@@ -34,7 +34,7 @@ docker compose exec netbox-worker /opt/netbox/venv/bin/python -c "from importlib
 docker compose logs --tail=100 netbox netbox-worker
 ```
 
-Обе проверки версии должны вывести 0.1.49. Обновите дополнительные worker/scheduler. Сохраните существующий процесс публикации статики. Если используете несколько реплик, восстановите их число командой масштабирования ниже.
+Обе проверки версии должны вывести 0.1.50. Обновите дополнительные worker/scheduler. Сохраните существующий процесс публикации статики. Если используете несколько реплик, восстановите их число командой масштабирования ниже.
 
 ## Debian venv
 
@@ -42,7 +42,7 @@ docker compose logs --tail=100 netbox netbox-worker
 
 ```bash
 sudo systemctl stop netbox-rq netbox
-sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl
+sudo /opt/netbox/venv/bin/python -m pip install --upgrade /opt/netbox/plugins/netbox_zabbix_connector-0.1.50-py3-none-any.whl
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py check
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py migrate
 sudo -u netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py collectstatic --no-input
@@ -51,7 +51,7 @@ sudo systemctl start netbox netbox-rq
 sudo systemctl status netbox netbox-rq --no-pager
 ```
 
-Если pip отсутствует, используйте `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.49-py3-none-any.whl`. В local_requirements.txt замените старый путь новым; не оставляйте обе версии.
+Если pip отсутствует, используйте `sudo uv pip install --python /opt/netbox/venv/bin/python /opt/netbox/plugins/netbox_zabbix_connector-0.1.50-py3-none-any.whl`. В local_requirements.txt замените старый путь новым; не оставляйте обе версии.
 
 ## После обновления
 

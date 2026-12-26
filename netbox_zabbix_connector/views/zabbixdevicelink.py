@@ -200,6 +200,9 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
                 return self._deny(request, device, 'You do not have permission to create Zabbix hosts and links.')
             try:
                 with ZabbixConnection(server) as api:
+                    from netbox_zabbix_connector.utils.dependent_icmp import manual_assignments
+                    selected = set(request.POST.getlist('icmp_interfaces')) if request.POST.get('create_icmp') else set()
+                    icmp_config = manual_assignments(server) if selected else {}
                     hostgroups = [{'groupid': value} for value in request.POST.getlist('hostgroups')]
                     template_ids = list(dict.fromkeys(request.POST.getlist('templates')))
                     if not hostgroups:
@@ -211,11 +214,7 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
                     host_result = api.host.create(host=host_name, name=display_name, groups=hostgroups, templates=[{'templateid': value} for value in template_ids], interfaces=interfaces, **agent_options, tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}, {'tag': 'netbox_device_name', 'value': device.name}])
                     hostid = str(host_result['hostids'][0])
                     main_link = ZabbixDeviceLink.objects.create(device=device, zabbixserver=server, hostid=hostid, host=host_name, name=display_name)
-                    if request.POST.get('create_icmp'):
-                        selected = set(request.POST.getlist('icmp_interfaces'))
-                        icmp_template = next((item for item in api.template.get(output=['templateid', 'host', 'name']) if item.get('host') == 'ICMP Ping' or item.get('name') == 'ICMP Ping'), None)
-                        if selected and not icmp_template:
-                            raise ValueError(_('The Zabbix server has no ICMP Ping template.'))
+                    if selected:
                         for interface in device.interfaces.prefetch_related('ip_addresses').all():
                             for ip_address in interface.ip_addresses.all():
                                 key = f'{interface.pk}:{ip_address.pk}'
@@ -223,7 +222,7 @@ class ZabbixDeviceLinkView(LoginRequiredMixin, View):
                                     continue
                                 address = str(ip_address.address).split('/')[0]
                                 icmp_host = re.sub(r'[^A-Za-z0-9_.-]+', '-', f'{host_name}-{interface.name}').strip('-')
-                                child = api.host.create(host=icmp_host, name=f'{display_name} {interface.name}', groups=hostgroups, templates=[{'templateid': icmp_template['templateid']}], interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': address, 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}, {'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': hostid}])
+                                child = api.host.create(host=icmp_host, name=f'{display_name} {interface.name}', **icmp_config, interfaces=[{'type': 1, 'main': 1, 'useip': 1, 'ip': address, 'dns': '', 'port': '10050'}], tags=[{'tag': 'netbox_device_id', 'value': str(device.pk)}, {'tag': 'netbox_host_type', 'value': 'dependent_icmp'}, {'tag': 'netbox_parent_hostid', 'value': hostid}])
                                 ZabbixDeviceLink.objects.create(device=device, zabbixserver=server, hostid=str(child['hostids'][0]), host=icmp_host, name=f'{display_name} {interface.name}', parent=main_link, is_icmp=True)
                 messages.success(request, (_('Created and linked Zabbix host %(value0)s.') % {'value0': display_name}))
                 return redirect(f'/dcim/devices/{device.pk}/zabbix/')
